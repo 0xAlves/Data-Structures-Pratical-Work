@@ -4,8 +4,6 @@
 
 ## 👥 Autores
 
-| Nome |
-| --- |
 | David Alves |
 | Diogo Costa |
 | Gabriel Moreira |
