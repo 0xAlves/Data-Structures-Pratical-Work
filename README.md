@@ -4,6 +4,7 @@
 
 ## 👥 Autores
 
+| Nome |
 | --- |
 | David Alves |
 | Diogo Costa |
