@@ -1,230 +1,186 @@
 # Resolução e Critérios de Correção — Exame Modelo 3
 
-- **Cotação Total:** 20,0 valores (**Grupo I — Teórica: 14,0 val.** | **Grupo II — Prática: 6,0 val.**)
+- **Cotação Total:** 20,0 valores (**PARTE 1 [Q1–Q7]: 14,0 val.** | **PARTE 2 [Q1–Q3]: 6,0 val.**)
 
 ---
 
-## GRUPO I — Componente Teórica e Traçagem (14,0 valores)
+## PARTE 1 (14,0 valores)
 
-### Questão 1 (2,0 valores)
-- **a) (0,65 val.) Árvore Geral (*General Tree* / árvore `n`-ária):** Modela naturalmente relações hierárquicas pai-filhos sem ciclos onde cada nó (diretoria) pode ter um número variável e ilimitado de descendentes diretos (ao contrário de uma árvore binária restrita a 2 filhos).
-- **b) (0,65 val.) Pilha (`StackADT`):** Cada `<tag>` aberta é empilhada (`push` `O(1)`); como a última etiqueta aberta tem obrigatoriamente de ser a primeira a fechar (**LIFO**), ao ler `</tag>` faz-se `pop()` `O(1)` e confirma-se se o nome coincide e se no final a pilha fica vazia (tempo total `O(n)`).
-- **c) (0,70 val.)**
-  - **Pesquisa exata por NIF:** **Tabela de Hash** (`O(1)` médio para inserir/pesquisar/remover por chave única, máxima velocidade sem necessidade de ordem).
-  - **Agenda ordenada por apelido:** **Árvore Binária de Pesquisa Auto-Balanceada (`Árvore AVL`)**, pois mantém os elementos ordenados permitindo inserções/remoções/pesquisas em `O(log n)` garantido e listagem alfabética completa em `O(n)` via travessia *in-order* (numa Tabela de Hash não há ordem alfabética!).
-
----
-
-### Questão 2 (2,0 valores)
-- **a) (1,00 val. — 0,25v por fórmula):**
-  1. Altura `h` (em arestas, 1 nó → `h = 0`): **Máximo de nós = `2^(h + 1) - 1`**; **Mínimo de nós = `h + 1`**.
-  2. Com `n` nós: **Altura máxima = `n - 1`** (degenerada); **Altura mínima = `⌊log₂(n)⌋`**.
-- **b) (1,00 val.) Diagnóstico da `MinHeap` em estado intermédio:**
-  1. **(0,50v)** O único par que viola a propriedade `pai <= filho` é **`15` (pai) e `9` (filho esquerdo)**, pois `15 > 9`!
-     - **Operação a decorrer:** **`addElement(9)`**? Não! Repare que `9` não é a última folha (depois de `9` ainda existem `18` e `11`), nem `9` poderia ter vindo da última folha por *bubble-up* deixando `18` e `11` intactos à direita! Na verdade, **`15` estava na raiz? Não, a raiz é `4` (`4 < 7, 4 < 9`)!** Como pode `15` estar no nível 1 com filhos `9` e `18`, enquanto `11` é a última folha?
-     - Vejamos: durante **`addElement`**, o elemento novo começa na última folha (`11`, filho esq de `7` — não passa pelo ramo esquerdo `15`!). E durante **`removeMin`**, o elemento substituto começa na raiz (`4` já é `< 9` e `< 7`)... **Espere:** e se a operação for **`addElement` quando a árvore tinha apenas 3 nós?** Não, já tem 6 nós! Então como chegou `9` a filho esquerdo de `15`?
-     - **Análise exata:** Se um novo valor foi inserido ou se a chave foi alterada? Nas operações padrão de `MinHeap` (`addElement` e `removeMin`):
-       - Se estava a decorrer **`removeMin()`** numa árvore cujo mínimo anterior (ex.: `2`) estava na raiz e a antiga última folha era **`15`** (filho direito de `7` numa árvore de 7 nós!):
-         1. Raiz antiga `2` foi removida e substituída pela última folha **`15`** (que estava à direita de `7`, ficando a árvore com 6 nós e `15` na raiz!);
-         2. No 1.º passo do *heapifyRemove (sink-down)*, `15` na raiz comparou os seus filhos **`4` (à esquerda)** e **`7` (à direita)** → o menor era **`4`**, logo **`15` trocou com `4`**, descendo `15` para o lugar do `4` (filho esquerdo da raiz), **exatamente a fotografia do enunciado**! Falta apenas o 2.º passo do *sink-down* (`15` trocar com o seu menor filho `9`)!
-  2. **(0,50v) Árvores antes e depois de `removeMin()`:**
-     ```text
-     Antes de removeMin() (7 nós):     Estado Intermédio (foto):     Após concluir removeMin():
-                 2                                 4                             4
-               /   \                             /   \                         /   \
-              4     7                           15    7                       9     7
-             / \   / \                         /  \  /                       / \   /
-            9  18 11 15                       9  18 11                      15 18 11
-     ```
-     *(Nota de correção: aceita-se qualquer valor `< 4`, ex. `1`, `2` ou `3`, para a raiz original removida!).*
+### 1. (1,5 valores)
+- O ciclo externo `i` executa **`n` vezes**.
+- Por cada iteração de `i`, o ciclo `j` executa **`n` vezes**:
+  - Em metade das iterações de `j` (`n / 2` vezes, quando `j` é par), corre o ciclo `k` que duplica `k` a cada passo (`1, 2, 4, ..., < n`), realizando **`⌈log₂(n)⌉` operações** → `(n / 2) · log₂(n)`.
+  - Na outra metade (`n / 2` vezes, quando `j` é ímpar), executa `1` operação constante → `n / 2`.
+- Multiplicando pelas `n` iterações do ciclo externo `i`:
+  `T(n) = n · [ (n / 2) log₂(n) + (n / 2) ] = (1/2) n² log₂(n) + (1/2) n²`.
+- Retendo o termo dominante e ignorando constantes: **`O(n² log n)`**.
 
 ---
 
-### Questão 3 (2,5 valores)
-- **a) (0,75 val.)** Uma BST tradicional não faz rotações nem guarda alturas, mas no pior caso (inserção ordenada) degenera numa lista ligada com operações **`O(n)`**. Uma **Árvore AVL** guarda a altura/fator de equilíbrio em cada nó e executa rotações `O(1)` quando `|FE| == 2`, garantindo altura estrita `O(log n)` e complexidade **`O(log n)` no pior caso** para pesquisa, inserção e remoção.
-- **b.1) (1,00 val.) Inserir `20` (`FE = h(dir) - h(esq)`):**
-  - `20` entra à **direita de `18`**.
-  - Fatores: `FE(18) = +1`; `FE(10) = 2 - 0 = +1`? Não: subárvore esq de `10` (`5`) tem `h = 0` (1 nível), subárvore dir de `10` (`18 -> 20`) tem `h = 1` (2 níveis) → `FE(10) = 1 - 0 = +1` (altura de `10` passa a `2`).
-  - Na raiz **`25`**: subárvore esq (`10`) tem altura `2` (3 níveis), subárvore dir (`35`) tem altura `0` (1 nível) → **`FE(25) = 0 - 2 = -2` (desequilibrado!)**.
-  - Como **`FE(25) = -2`** e **`FE(10) = +1`** (sinais opostos: Esquerda-Direita), aplica-se **Rotação Dupla Esquerda-Direita**:
-    1. **Passo 1 — Rotação à Esquerda em `10`:** `18` sobe a filho esquerdo de `25`, `10` desce para a esquerda de `18` (com `5` à esquerda de `10`), e `20` fica à direita de `18`:
-       ```text
-             25 (-2)
-            /  \
-          18    35
-         /  \
-        10  20
-       /
-      5
-       ```
-    2. **Passo 2 — Rotação à Direita em `25`:** `18` sobe a nova raiz global, `25` desce para a direita de `18` e adota `20` como seu filho esquerdo!
-       ```text
-               18 (0)
-             /    \
-           10      25 (0)
-          /       /  \
-         5       20  35
-       ```
-- **b.2) (0,75 val.) Remover `35` da árvore original:**
-  - Sem `35`, a raiz `25` fica sem filho direito e com subárvore esquerda `10` (filhos `5` e `18`) de altura `1` → **`FE(25) = -1 - 1 = -2`** (2 níveis à esq vs. 0 à dir), enquanto **`FE(10) = 0`** (`h(5)=0, h(18)=0`).
-  - Como `FE(25) = -2` e `FE(10) <= 0` (`0`), basta uma **Rotação Simples à Direita em `25`**: `10` sobe a nova raiz, `5` mantém-se à esquerda de `10`, `25` desce para a direita de `10`, e **`18` (antigo filho direito de `10`) passa para filho esquerdo de `25`**:
+### 2. (2,0 valores)
+O ADT mais apropriado é uma **Árvore Geral** (*General Tree* / árvore `n`-ária).
+- **Justificação:** Uma árvore de pastas e ficheiros possui uma relação estritamente **hierárquica** (cada pasta/ficheiro tem uma única pasta-mãe, exceto a diretoria raiz, sem ciclos) e cada pasta pode conter um **número arbitrário (`0, 1, 2, ..., k`) de subpastas/ficheiros**, o que não caberia diretamente numa árvore binária simples nem numa estrutura linear.
+
+---
+
+### 3. (2,0 valores)
+- **a) (1,00 val.)** O nó `15` viola a propriedade de `minHeap` face ao seu filho esquerdo `9` (`15 > 9`). A operação em curso é **`removeMin()`** (a meio da descida *heapifyRemove / sink-down*), pois se fosse uma inserção (`addElement`), o novo elemento teria entrado na última folha da árvore completa (`11`, à esquerda de `7`) e só poderia subir pelo caminho `11 → 7 → 4`, sendo impossível gerar uma violação no ramo esquerdo `15 → 9`.
+- **b) (1,00 val.)**
+  - **Árvore original antes de `removeMin()`** *(qualquer raiz `< 4`, p. ex. `2`, tendo `15` como antiga 7.ª folha à direita de `7`)*:
     ```text
-           10 (+1)
-          /  \
-         5    25 (-1)
-             /
-            18
+               2
+            /     \
+           4       7
+          / \     / \
+         9  18   11 15
+    ```
+    *(Ao remover `2`, `15` subiu à raiz e no 1.º passo trocou com o menor filho `4`, dando a árvore do enunciado).*
+  - **Árvore final após concluir `removeMin()`** *(`15` troca com o seu menor filho `9`)*:
+    ```text
+               4
+            /     \
+           9       7
+          / \     /
+        15  18   11
     ```
 
 ---
 
-### Questão 4 (2,5 valores)
-- **a) (1,00 val.)**
-  - **Matriz de Adjacências:** Espaço **`Θ(|V|²)`**; Travessia BFS/DFS **`Θ(|V|²)`** (para cada vértice visitado tem de varrer as `|V|` colunas da sua linha).
-  - **Lista de Adjacências:** Espaço **`O(|V| + |E|)`** (`max(Θ(|V|), Θ(|E|))`); Travessia BFS/DFS **`O(|V| + |E|)`** (percorre apenas as arestas efetivamente existentes).
-- **b) (1,50 val.)**
-  1. **FALSA (0,75v):** A primeira metade é **verdadeira** (num array crescente, como `2i+1 > i` e `2i+2 > i`, tem-se sempre `A[i] < A[2i+1] < A[2i+2]`, logo é uma MinHeap válida), mas a **segunda metade é falsa**! Contraexemplo: `[2, 9, 5]` é uma MinHeap perfeitamente válida (`2 <= 9` e `2 <= 5`), mas o array **não** está ordenado por ordem crescente (`9 > 5`).
-  2. **FALSA (0,75v):** Pesos individuais distintos não impedem que duas somas de caminhos diferentes empatem! Contraexemplo: arestas `A-B (6)`, `A-C (2)` e `C-B (4)` — os pesos `{2, 4, 6}` são todos positivos e distintos, mas tanto `A → B` (`6`) como `A → C → B` (`2 + 4 = 6`) são caminhos mais curtos de custo `6`!
+### 4. (2,0 valores)
+- **Pré-ordem (`Raiz -> Esq -> Dir`):** **`R, G, C, A, K, J, W, Z, Y`** *(0,70 val.)*
+- **Em-ordem (`Esq -> Raiz -> Dir`):** **`A, C, G, J, K, R, W, Y, Z`** *(0,65 val.)*
+- **Pós-ordem (`Esq -> Dir -> Raiz`):** **`A, C, J, K, G, Y, Z, W, R`** *(0,65 val.)*
 
 ---
 
-### Questão 5 (2,5 valores)
-- **a) (1,25 val.) Hash Duplo em `t = 11` (`f(k) = k mod 11`, `g(k) = 7 - (k mod 7)`):**
-  1. **`22`:** `f(22) = 0` → livre → **`T[0] = 22`**
-  2. **`33`:** `f(33) = 0` (colide!) → `g(33) = 7 - (33 mod 7) = 7 - 5 = 2` → `(0 + 1·2) mod 11 = 2` → livre → **`T[2] = 33`**
-  3. **`15`:** `f(15) = 4` → livre → **`T[4] = 15`**
-  4. **`26`:** `f(26) = 4` (colide!) → `g(26) = 7 - (26 mod 7) = 7 - 5 = 2` → `(4 + 1·2) mod 11 = 6` → livre → **`T[6] = 26`**
-  5. **`44`:** `f(44) = 0` (colide em `0` [`22`]) → `g(44) = 7 - (44 mod 7) = 7 - 2 = 5`:
-     - `i = 1`: `(0 + 5) mod 11 = 5` → livre! *(Note-se: se `44` tivesse `g = 2`, teria passado por `T[2]` [`33`] e ido para `T[4]`->`T[6]`->`T[8]`; aqui com `g(44)=5` vai direto para `T[5]`; se inseríssemos por ex. `55` com `f(55)=0, g(55)=7-6=1` iria para `T[1]`, ou uma chave `k=77` com `f(77)=0, g(77)=7-0=7` iria para `T[7]`; e uma chave como `k=99`: `f(99)=0, g(99)=7-1=6` -> `T[6]` ocupado -> `T[1]`)*. Logo **`T[5] = 44`**.
-  - **Tabela Final:** **`[0: 22, 1: _, 2: 33, 3: _, 4: 15, 5: 44, 6: 26, 7: _, 8: _, 9: _, 10: _]`**.
-- **b) (0,75 val.)** Para qualquer chave `X` cuja sequência de sondagem tenha colidido na célula de `33` (`T[2]`) antes de ser guardada mais à frente (por ex., uma chave com `f=0, g=2` que tenha batido em `T[0]=22`, batido em `T[2]=33`, `T[4]=15`, `T[6]=26` e ficado em `T[8]` — ou caso `44` tivesse passado por `T[2]` numa sondagem linear): se ao remover `33` puséssemos `T[2] = null`, uma pesquisa posterior encontraria `null` em `T[2]`, **interromperia prematuramente a sondagem** e responderia erradamente que a chave seguinte não existe! Com um ***tombstone* (`REMOVIDO`)**, a pesquisa ignora a marca `REMOVIDO` e continua a sondar até encontrar a chave ou um `null` verdadeiro (enquanto uma futura inserção pode reutilizar `T[2]`).
-- **c) (0,50 val.)** Porque o índice de cada chave depende da operação `k mod t`: ao mudar `t` (ex.: de `11` para `23`), `k mod 23` dá um índice completamente diferente de `k mod 11`. Sem recalcular o hash (*rehashing*), as pesquisas futuras iriam procurar em `k mod 23` e nunca encontrariam as chaves deixadas nos índices antigos.
+### 5. (2,5 valores — 1,25 val. por alínea)
+Vizinhos ordenados alfabeticamente:
+`A:[B, C, G, J]`, `B:[A, D, G, H]`, `C:[A, I]`, `D:[B, F, K]`, `E:[H, I]`, `F:[D, G]`, `G:[A, B, F]`, `H:[B, E, K]`, `I:[C, E]`, `J:[A]`, `K:[D, H]`.
+
+- **a) Travessia em profundidade (`DFS`) a partir de `A`:**
+  `A → B → D → F → G` *(vizinhos A, B, F já visitados → backtrack a D)* `→ K → H → E → I → C` *(vizinhos A, I já visitados → backtrack até A)* `→ J`.
+  - **Ordem DFS:** **`A, B, D, F, G, K, H, E, I, C, J`**
+- **b) Travessia em largura (`BFS`) a partir de `A`:**
+  - Nível 0: `A`
+  - Nível 1 (de `A`): `B, C, G, J`
+  - Nível 2: de `B` entram `D, H`; de `C` entra `I`; de `G` entra `F`; de `J` nada → `D, H, I, F`
+  - Nível 3: de `D` entra `K`; de `H` entra `E` → `K, E`
+  - **Ordem BFS:** **`A, B, C, G, J, D, H, I, F, K, E`**
 
 ---
 
-### Questão 6 (2,5 valores)
-- **a) (0,75 val.)** *Type Erasure* apaga os parâmetros de tipo genérico durante a compilação (substituindo `T` por `Object` ou pelo seu limite superior e inserindo *casts*). Como em *runtime* um `ArrayList` não conhece o tipo `String` (ao contrário de `String[]`, que lança `ArrayStoreException`), o Java impõe **invariância** nos genéricos em tempo de compilação para impedir que `ArrayList<Object> b = listaStrings; b.add(123);` corrompa silenciosamente a lista.
-- **b) (0,75 val.)** `java.util.Stack` herda de `Vector`, expondo métodos de acesso e alteração em posições arbitrárias (`get(i)`, `insertElementAt`, `remove(i)`), o que viola o encapsulamento estrito da política LIFO do ADT `Stack`.
-- **c) (1,00 val.)** Usa-se `stackIn` (para `enqueue`: basta `stackIn.push(x)`, **`O(1)`**) e `stackOut` (para `dequeue`: se `stackOut` não estiver vazia faz `stackOut.pop()` em `O(1)`; apenas quando `stackOut` está vazia transfere todos os elementos de `stackIn` para `stackOut`, invertendo a ordem LIFO para FIFO). Assim, `dequeue` custa **`O(n)` no pior caso**, mas **`O(1)` amortizado** (cada elemento só muda de pilha uma vez).
+### 6. (1,5 valores)
+Para `|V| = 5` vértices, a MST tem `|V| - 1 = 4` arestas de peso total mínimo sem formar ciclos:
+1. `B - C` (peso **`1`**)
+2. `A - C` (peso **`2`**)
+3. `D - E` (peso **`2`**)
+4. `C - D` (peso **`3`**) *(liga `{A, B, C}` a `{D, E}`; notar que `A-B(4)` criaria ciclo `A-B-C`)*
+- **Árvore MST:**
+  ```text
+       A ---(2)--- C ---(3)--- D ---(2)--- E
+                   |
+                  (1)
+                   |
+                   B
+  ```
+- **Peso Total Mínimo:** `1 + 2 + 3 + 2` = **`8`**.
 
 ---
 
-## GRUPO II — Componente Prática / Código Java (6,0 valores)
+### 7. (2,5 valores)
+- **a) (0,75 val.) Árvore após inserir `20` antes de rotações:** (`20` entra à direita de `18`)
+  ```text
+            25
+           /  \
+         10    35
+        /  \
+       5   18
+             \
+             20
+  ```
+- **b) (1,75 val.) Rotações para restaurar a propriedade AVL:**
+  Com `FE = h(dir) - h(esq)`, a raiz `25` fica com **`FE(25) = -2`** e o seu filho esquerdo `10` tem **`FE(10) = +1`** (ziguezague **Esquerda-Direita** → **Rotação Dupla Esquerda-Direita**):
+  - **Passo 1 — Rotação Simples à Esquerda no filho esquerdo (`10`):**
+    ```text
+              25
+             /  \
+           18    35
+          /  \
+        10   20
+       /
+      5
+    ```
+  - **Passo 2 — Rotação Simples à Direita na raiz (`25`):** (`18` sobe a nova raiz; `25` desce para a direita de `18` e adota `20` como filho esquerdo!)
+    ```text
+                18
+              /    \
+            10      25
+           /       /  \
+          5       20  35
+    ```
 
-### Questão 7 (2,0 valores)
-- **a) (1,00 val.) Bugs identificados:**
-  - **Método A (`LinkedStack.pop`):** `temp` e `top` apontam para o **mesmo nó**. Fazer `temp.setNext(null)` **antes** de `top = top.getNext()` apaga a referência para o 2.º nó, deixando `top = null` e perdendo toda a restante stack!
-  - **Método B (`ArrayOrderedList.removerPrimeiroSeExistir`):**
-    1. **Out-of-bounds:** O ciclo vai até `i = count - 1` e acede a `list[i + 1] = list[count]`, lançando **`ArrayIndexOutOfBoundsException`** sempre que o array está cheio (`count == list.length`)! Deve ir apenas até `i < count - 1`.
-    2. ***Memory leak*:** Falta limpar a última posição duplicada `list[count - 1] = null;` antes/após decrementar `count`.
-    3. **Quebra do *Fail-Fast*:** Esqueceu-se de incrementar **`modCount++`**, pelo que iteradores ativos não detetarão a remoção!
-- **b) (1,00 val.) Código Java Corrigido:**
+---
+
+## PARTE 2 (6,0 valores)
+
+### 1) (2,0 valores)
+Após `executarNova(a1)`: `historicoUndo = [a1]`, `historicoRedo = []`, `alteracoesAtivas = 1`.
+- **a) Estado após `(1)`, `(2)` e `(3)` com o código original:**
+  - **`(1)` `desfazer()`:** Retira `a1` de `Undo`, empilha em `Redo`, `a1.podeDesfazer()` é `true`, reverte `a1` (`alteracoesAtivas = 0`), **devolve `true`**. *Estado:* `Undo = []`, `Redo = [a1]`, `alteracoesAtivas = 0`.
+  - **`(2)` `executarNova(cp)`:** Aplica `cp` (`alteracoesAtivas = 1`), empilha `cp` em `Undo`, **mas esquece-se de limpar `Redo`!** *Estado:* `Undo = [cp]`, `Redo = [a1]`, `alteracoesAtivas = 1`.
+  - **`(3)` `ok = desfazer()`:** Faz `pop()` de `cp` de `Undo` e `push(cp)` para `Redo` **antes** de verificar `cp.podeDesfazer()`! Vê `false` e **devolve `ok = false`**, deixando o *checkpoint* removido de `Undo` e metido em `Redo` por cima do `a1` antigo! *Estado:* `Undo = []`, `Redo = [cp, a1]`, `alteracoesAtivas = 1`.
+- **b) Dois erros e regras violadas:**
+  1. `executarNova` não esvazia `historicoRedo`, violando *"cada nova ação executada invalida qualquer histórico de Redo anterior"*.
+  2. `desfazer` faz `historicoUndo.pop()` e `historicoRedo.push(a)` **antes** de verificar `a.podeDesfazer()`, violando *"se não puder ser desfeita, nada muda nas pilhas"*.
+- **c) Correção em Java:**
 ```java
-// Método A corrigido
-public T pop() throws EmptyCollectionException {
-    if (isEmpty()) {
-        throw new EmptyCollectionException("Stack vazia");
+public void executarNova(Acorde a) throws EmptyCollectionException {
+    a.aplicar(this);
+    historicoUndo.push(a);
+    while (!historicoRedo.isEmpty()) {
+        historicoRedo.pop(); // Esvazia histórico Redo obsoleto!
     }
-    LinearNode<T> temp = top;
-    top = top.getNext(); // 1.º avança top!
-    temp.setNext(null);  // 2.º isola o nó removido
-    count--;
-    return temp.getElement();
 }
 
-// Método B corrigido
-public void removerPrimeiroSeExistir() {
-    if (count > 0) {
-        for (int i = 0; i < count - 1; i++) {
-            list[i] = list[i + 1];
-        }
-        list[count - 1] = null;
-        count--;
-        modCount++;
+public boolean desfazer() throws EmptyCollectionException {
+    Acorde a = historicoUndo.peek(); // Consulta topo SEM remover!
+    if (!a.podeDesfazer()) {
+        return false;                // Nada muda nas pilhas
     }
+    historicoUndo.pop();
+    a.reverter(this);
+    historicoRedo.push(a);
+    return true;
 }
 ```
+- **d) Estado final após `(3)` com a correção:** `ok = false`, **`historicoUndo = [cp]`**, **`historicoRedo = []` (vazia)** e **`alteracoesAtivas = 1`**.
 
 ---
 
-### Questão 8 (2,0 valores)
-```java
-public static <T> boolean arvoresIguais(BinaryTreeNode<T> r1, BinaryTreeNode<T> r2) {
-    // Caso base 1: ambas vazias -> iguais
-    if (r1 == null && r2 == null) {
-        return true;
-    }
-    // Caso base 2: apenas uma é vazia -> estrutura diferente
-    if (r1 == null || r2 == null) {
-        return false;
-    }
-    // Caso recursivo: elementos iguais na raiz + subárvores esq iguais + subárvores dir iguais
-    return r1.getElement().equals(r2.getElement())
-            && arvoresIguais(r1.getLeft(), r2.getLeft())
-            && arvoresIguais(r1.getRight(), r2.getRight());
-}
-```
-- **Complexidade Temporal:** **`O(n)`** no pior caso (onde `n = min(n₁, n₂)`, visitando cada par de nós correspondentes uma vez).
-- **Complexidade Espacial:** **`O(h)`** na *Call Stack* (`O(log n)` equilibrada, `O(n)` no pior caso degenerada).
+### 2) (2,0 valores)
+- **a)** Tem obrigatoriamente de usar **`iteratorInOrder()`** (`Esquerda -> Raiz -> Direita`), pois numa Árvore Binária de Pesquisa todos os menores que cada nó estão à esquerda e os maiores à direita, visitando os elementos por ordem estritamente crescente em `O(n)`.
+- **b)** Inserir chaves já ordenadas (`"a1", "a2", "a3"...`) numa BST sem auto-balanceamento cria apenas filhos direitos, gerando uma **árvore degenerada** de altura `n - 1` (equivalente a uma lista ligada) onde inserir, pesquisar e remover degradam de `O(log n)` para **`O(n)`**!
+- **c) Complexidade no pior caso:**
+  - *Inserir símbolo:* **A (`ArrayOrderedList`) = `O(n)`** (deslocamentos) | **B (`AVL`) = `O(log n)`**.
+  - *Verificar se existe:* **A = `O(log n)`** (se usar pesquisa binária no array ordenado; `O(n)` se linear) | **B (`AVL`) = `O(log n)`**.
+  - *Listar todos ordenados:* **A = `O(n)`** | **B (`AVL`) = `O(n)`** (travessia *in-order*).
+- **d) Escolha:** **Abordagem B (Árvore AVL)**, porque com dezenas de milhares de edições contínuas (inserções e remoções de símbolos), a `ArrayOrderedList` sofre deslocamentos `O(n)` em cada edição, enquanto a Árvore AVL garante inserções, remoções e pesquisas em **`O(log n)` no pior caso** mantendo a listagem ordenada em `O(n)`.
 
 ---
 
-### Questão 9 (2,0 valores)
+### 3) (2,0 valores)
+- **a)** O ciclo `for-each` utiliza um `Iterator<Simbolo>` cujo `expectedModCount` foi inicializado com o `modCount` da lista. Ao chamar `tabelaSimbolos.remove(s)` diretamente no 2.º símbolo, a lista incrementa `modCount++` sem atualizar o `expectedModCount` do iterador; logo na transição para o 3.º elemento, `iterator.next()` deteta `modCount != expectedModCount` e lança **`ConcurrentModificationException`** (*fail-fast*).
+- **b) Correção em Java:**
 ```java
-public Iterator<T> caminhoMaisCurtoBFS(int startIndex, int targetIndex) {
-    ArrayUnorderedList<T> path = new ArrayUnorderedList<>();
-
-    if (startIndex < 0 || startIndex >= numVertices ||
-        targetIndex < 0 || targetIndex >= numVertices) {
-        return path.iterator();
-    }
-
-    if (startIndex == targetIndex) {
-        path.addToRear(vertices[startIndex]);
-        return path.iterator();
-    }
-
-    QueueADT<Integer> queue = new LinkedQueue<>();
-    boolean[] visited = new boolean[numVertices];
-    int[] predecessor = new int[numVertices];
-    for (int i = 0; i < numVertices; i++) {
-        predecessor[i] = -1;
-    }
-
-    visited[startIndex] = true;
-    queue.enqueue(startIndex);
-    boolean found = false;
-
-    while (!queue.isEmpty() && !found) {
-        try {
-            int curr = queue.dequeue();
-            for (int i = 0; i < numVertices; i++) {
-                if (adjMatrix[curr][i] && !visited[i]) {
-                    visited[i] = true;
-                    predecessor[i] = curr;
-                    queue.enqueue(i);
-                    if (i == targetIndex) {
-                        found = true;
-                        break;
-                    }
-                }
-            }
-        } catch (EmptyCollectionException e) {
-            // Não ocorre
+public void limparTemporarios() throws ElementNotFoundException, EmptyCollectionException {
+    UnorderedListADT<Simbolo> aRemover = new ArrayUnorderedList<>();
+    for (Simbolo s : tabelaSimbolos) {
+        if (s.getLinhaDeclaracao() == 0) {
+            aRemover.addToRear(s);
         }
     }
-
-    if (!found) {
-        return path.iterator(); // Destino inalcançável -> iterador vazio
+    for (Simbolo s : aRemover) {
+        tabelaSimbolos.remove(s); // Remove após terminar a iteração sobre tabelaSimbolos!
     }
-
-    // Reconstruir caminho do destino até à origem inserindo à frente (addToFront)
-    int step = targetIndex;
-    while (step != -1) {
-        path.addToFront(vertices[step]);
-        step = predecessor[step];
-    }
-
-    return path.iterator();
 }
 ```

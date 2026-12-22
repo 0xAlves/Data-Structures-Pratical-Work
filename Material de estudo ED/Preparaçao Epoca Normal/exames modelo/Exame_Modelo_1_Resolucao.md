@@ -1,242 +1,156 @@
 # Resolução e Critérios de Correção — Exame Modelo 1
 
-- **Cotação Total:** 20,0 valores (**Grupo I — Teórica: 14,0 val.** | **Grupo II — Prática: 6,0 val.**)
+- **Cotação Total:** 20,0 valores (**PARTE 1 [Q1–Q7]: 14,0 val.** | **PARTE 2 [Q1–Q3]: 6,0 val.**)
 
 ---
 
-## GRUPO I — Componente Teórica e Traçagem (14,0 valores)
+## PARTE 1 (14,0 valores)
 
-### Questão 1 (2,0 valores)
-- **a) (0,75 val.)**
-  - **ADT (0,40v):** Modelo matemático/conceptual de dados definido exclusivamente pelo comportamento das suas operações públicas (interface — *o que faz*), abstraindo totalmente a estrutura física de armazenamento (*como faz*).
-  - **Encapsulamento (0,35v):** Oculta os atributos internos (`private`/`protected`), impedindo que código externo corrompa os invariantes da estrutura (ex.: aceder ao meio de uma `Stack`) e permitindo substituir a implementação interna (ex.: `ArrayStack` por `LinkedStack`) sem alterar o código cliente.
-- **b) (1,25 val.)**
-  - **ADT mais apropriado (0,50v):** **Fila de Prioridade (`PriorityQueue`)** implementada internamente com uma **`MinHeap` baseada em array (`ArrayHeap<PriorityQueueNode<T>>`)**, onde cada nó guarda `(priority, order, element)` e desempata prioridades iguais por ordem crescente do contador sequencial `order` (FIFO).
-  - **Comparação de complexidades com `OrderedList` (0,75v):**
-    - Consultar próximo documento: `O(1)` em ambas (`findMin` / `first`).
-    - Inserir novo documento e remover o mais urgente: na `PriorityQueue` (MinHeap) **ambos custam `O(log n)` garantido no pior caso**; numa `OrderedList`, inserir custa **`O(n)`** (procura sequencial na ligada ou deslocamento de elementos no array) e `removeFirst` numa `ArrayOrderedList` também custaria `O(n)`. Logo a MinHeap escala muito melhor.
+### 1. (1,5 valores)
+Um **Tipo de Dados Abstrato (ADT)** é um modelo matemático/conceptual de uma coleção de dados definido exclusivamente pelo **conjunto de operações** que podem ser realizadas sobre esses dados e pelo seu comportamento (o *quê* faz), ocultando completamente os detalhes de como os dados são representados e manipulados internamente em memória (encapsulamento / separação entre interface e estrutura de dados concreta).
 
 ---
 
-### Questão 2 (2,0 valores)
-- **a) (1,25 val. — 0,125v por célula ou 0,25v por linha correta):**
-
-| Operação | `ArrayStack` | `CircularArrayQueue` | Simplesmente Ligada (`head`+`tail`, não ord.) | Duplamente Ligada Circular (`head`, ord. cresc.) |
-|---|---|---|---|---|
-| **Inserir** | **`O(1)`** | **`O(1)`** | **`O(1)`** *(em `tail`)* | **`O(n)`** *(procurar posição ordenada)* |
-| **Menor / próximo a sair** | **`O(1)`** *(topo)* | **`O(1)`** *(`front`)* | — | **`O(1)`** *(está em `head`)* |
-| **Maior elemento** | — | — | — | **`O(1)`** *(é `head.previous` por ser circular!)* |
-| **Remover no fim (`removeLast`)** | — | — | **`O(n)`** *(achar penúltimo)* | **`O(1)`** *(via `head.previous.previous`)* |
-| **Remover nó `p` já localizado** | — | — | **`O(n)`** *(achar anterior a `p`)* | **`O(1)`** *(religar `p.prev` e `p.next`)* |
-
-- **b) (0,75 val.)** Num array circular cheio (`count == length`), a fila deu a volta (*wrap-around*), pelo que `front` pode estar a meio do array (ex.: índice `3`) com elementos mais recentes nos índices `0, 1, 2`. Se copiássemos `novo[i] = antigo[i]` para um array com o dobro da capacidade mantendo `front = 3` e `rear = 3`, abrir-se-iam células `null` vazias entre o fim do array antigo e o índice `0`, partindo a sequência lógica FIFO! É obrigatório copiar `count` elementos percorrendo modularmente a partir de `front` (`(front + 1) % antigo.length`) para `novo[0 .. count-1]` e redefinir `front = 0` e `rear = count`.
+### 2. (2,0 valores — 0,40 val. por alínea)
+- **a) Encontrar o menor elemento:** **`O(1)`** — a lista está ordenada por ordem crescente e `head` aponta diretamente para o menor elemento.
+- **b) Encontrar o maior elemento:** **`O(1)`** — como a lista é **duplamente ligada e circular**, `head.previous` aponta diretamente para o último nó (o maior elemento)!
+- **c) Determinar se `e` aparece na lista:** **`O(n)`** — apesar de estar ordenada (permitindo parar cedo quando encontra um valor `> e`), numa lista ligada não há acesso indexado direto para fazer pesquisa binária, exigindo travessia sequencial no caso médio/pior caso.
+- **d) Encontrar o elemento mediano:** **`O(n)`** — é necessário avançar `n / 2` ponteiros desde `head` até à posição central.
+- **e) Excluir um elemento `e` já localizado (sem o custo de o encontrar):** **`O(1)`** — tendo já a referência para o nó `p`, numa lista duplamente ligada basta religar diretamente `p.previous.next = p.next` e `p.next.previous = p.previous` (ajustando `head` se `p == head`).
 
 ---
 
-### Questão 3 (2,0 valores)
-- **a) (0,50 val.)** Ignorando constantes e termos de menor ordem (`18n log₂ n` e `75`), o termo dominante para `n → ∞` é `4n²`, logo **`O(n²)`**.
-- **b) (0,75 val.)**
-  - **`Selection Sort`:** É **`O(n²)` tanto no melhor caso como no pior caso** (faz sempre `n(n-1)/2` comparações para procurar o mínimo, embora faça no máximo `n - 1` trocas).
-  - **`Insertion Sort`:** É **`O(n²)` no pior caso** (ordem inversa), mas **`O(n)` no melhor caso** (dados já ordenados: faz apenas `n - 1` comparações e `0` deslocamentos).
-  - *Conclusão:* Em listas **já ordenadas ou quase ordenadas**, o `Insertion Sort` supera drasticamente o `Selection Sort` (`O(n)` vs. `O(n²)`).
-- **c) (0,75 val.)** A Pesquisa Binária exige aceder ao elemento central em `O(1)`. Numa lista ligada não há indexação direta: chegar ao nó do meio exige percorrer ponteiros (`n/2 + n/4 + n/8 + ... + 1 = n - 1` passos), degradando a complexidade para **`O(n)`** — igual à pesquisa linear mas com sobrecarga desnecessária.
+### 3. (2,0 valores)
+O ADT mais apropriado é uma **Tabela de Hash** (ou Dicionário / `Map` implementado sobre Tabela de Hash).
+- **Justificação:** Através de uma função de hash aplicada ao código único do medicamento, permite pesquisar, inserir e remover fichas em tempo médio constante **`O(1)`** (mais eficiente que `O(log n)` numa árvore binária de pesquisa equilibrada e `O(n)` numa lista). Como o problema não exige listagens ordenadas nem pesquisas por intervalo, a ausência de ordenação nas tabelas de hash não constitui qualquer desvantagem.
 
 ---
 
-### Questão 4 (2,0 valores)
-- **a) (1,00 val.) Reconstrução:**
-  - Raiz (1.º da Pré-ordem): **`P`**.
-  - Na Em-ordem: esquerda de `P` = `{B, F, G, H, K}` (Pré: `F, B, H, G, K` → raiz `F`, esq `B`, dir `H` com filhos `G` e `K`); direita de `P` = `{R, T, Z}` (Pré: `T, R, Z` → raiz `T`, esq `R`, dir `Z`).
+### 4. (2,0 valores)
+- **Pré-ordem (`Raiz -> Esq -> Dir`):** **`P, F, B, H, G, K, T, Z, W`** *(0,70 val.)*
+- **Em-ordem (`Esq -> Raiz -> Dir`):** **`B, F, G, H, K, P, T, W, Z`** *(0,65 val.)*
+- **Pós-ordem (`Esq -> Dir -> Raiz`):** **`B, G, K, H, F, W, Z, T, P`** *(0,65 val.)*
+
+---
+
+### 5. (2,0 valores)
+- **a) (1,25 val.) Construção passo a passo da `minHeap` com `18, 9, 24, 5, 12, 3, 15`:**
+  1. Insere `18`: `[18]`
+  2. Insere `9` (esq de `18`) → `9 < 18`, troca com `18`: `[9, 18]`
+  3. Insere `24` (dir de `9`) → `24 >= 9`, fica: `[9, 18, 24]`
+  4. Insere `5` (esq de `18`) → `5 < 18` (troca) e `5 < 9` (troca): `[5, 9, 24, 18]`
+  5. Insere `12` (dir de `9`) → `12 >= 9`, fica: `[5, 9, 24, 18, 12]`
+  6. Insere `3` (esq de `24`) → `3 < 24` (troca) e `3 < 5` (troca): `[3, 9, 5, 18, 12, 24]`
+  7. Insere `15` (dir de `5`) → `15 >= 5`, fica: **`[3, 9, 5, 18, 12, 24, 15]`**
+     ```text
+                3
+             /     \
+            9       5
+           / \     / \
+         18  12   24  15
+     ```
+- **b) (0,75 val.) Remoção do menor elemento (`removeMin` — sai `3`):**
+  1. Substitui a raiz `3` pela última folha (`15`): `[15, 9, 5, 18, 12, 24]`.
+  2. *Sink-down* de `15`: filhos são `9` e `5` → menor filho é **`5`** (`5 < 15`), troca `15` com `5` → `[5, 9, 15, 18, 12, 24]`.
+  3. Agora `15` tem apenas o filho esquerdo `24` (`24 >= 15`), logo pára!
+     ```text
+                5
+             /     \
+            9       15
+           / \     /
+         18  12   24
+     ```
+
+---
+
+### 6. (2,0 valores — 1,0 val. por alínea)
+Vizinhos de saída por ordem alfabética: `A:[B, C, E]`, `B:[D]`, `C:[D, F]`, `D:[G]`, `E:[F]`, `F:[G]`, `G:[]`.
+- **a) Travessia em profundidade (`DFS`) a partir de `A`:**
+  `A → B → D → G` *(backtrack até `A`)* `→ C` *(D já visitado)* `→ F` *(G já visitado, backtrack até `A`)* `→ E` *(F já visitado)*
+  - **Ordem DFS:** **`A, B, D, G, C, F, E`**
+- **b) Travessia em largura (`BFS`) a partir de `A`:**
+  `A` → fila `[B, C, E]` → de `B` entra `D` `[C, E, D]` → de `C` entra `F` `[E, D, F]` → de `E` (`F` já marcado) → de `D` entra `G` `[F, G]` → `F` → `G`
+  - **Ordem BFS:** **`A, B, C, E, D, F, G`**
+
+---
+
+### 7. (2,5 valores)
+- **Diagnóstico (0,75 val.):** Usando `FE = h(dir) - h(esq)`, após inserir `36` temos `FE(38) = -1`, `FE(45) = -1` (altura da subárvore direita de `30` sobe para `2`, enquanto a esquerda `15` tem altura `0`), deixando a raiz **`30` desequilibrada com `FE(30) = +2`**. Como `FE(30) = +2` e o seu filho direito `45` tem sinal oposto `FE(45) = -1` (desequilíbrio em ziguezague **Direita-Esquerda**), é necessário efetuar uma **Rotação Dupla Direita-Esquerda** (rotação simples à direita em `45`, seguida de rotação simples à esquerda em `30`).
+- **Passo 1 — Rotação Simples à Direita no filho direito (`45`) (0,85 val.):**
   ```text
-            P
-          /   \
-         F     T
-        / \   / \
-       B   H R   Z
-          / \
-         G   K
-  ```
-- **b) (0,50 val.)**
-  - **Pós-ordem (`Esq -> Dir -> Raiz`):** **`B, G, K, H, F, R, Z, T, P`** *(0,25v)*
-  - **Nível-ordem:** **`P, F, T, B, H, R, Z, G, K`** *(0,25v)*
-- **c) (0,50 val.)**
-  - **Cheia?** **Não** (as folhas `B, R, Z` estão no nível 2, enquanto `G, K` estão no nível 3 — não estão todas ao mesmo nível; tem 9 nós e não `2⁴ - 1 = 15`).
-  - **Completa?** **Não** (no último nível 3 existem filhos de `H` [`G, K`] enquanto `B`, que está à esquerda de `H` no nível 2, não tem filhos — o último nível não está preenchido da esquerda para a direita!).
-  - **BST?** **Sim!** A sua travessia Em-ordem (`B, F, G, H, K, P, R, T, Z`) está estritamente ordenada por ordem alfabética crescente (em todos os nós `esq < nó < dir`).
-
----
-
-### Questão 5 (2,0 valores)
-- **a) (0,50 val.)** Usando `FE = h(dir) - h(esq)`: `36` é `> 30`, `< 45`, `< 38` → entra como **filho esquerdo de `38`**.
-  - `FE(36) = 0`; `FE(38) = 0 - 1 = -1` (altura 1); `FE(60) = 0`; `FE(45) = 0 - 1 = -1` (altura 2); `FE(15) = 0`; **`FE(30) = 2 - 0 = +2` (desequilibrado!)**.
-- **b) (1,50 val.)**
-  - **Porquê rotação dupla (0,50v):** A raiz desequilibrada `30` pende para a direita (`FE = +2`), mas o seu filho direito `45` pende para a esquerda (`FE = -1`) — sinais opostos (ziguezague **Direita-Esquerda**). Uma rotação simples à esquerda em `30` apenas passaria o desequilíbrio para o lado oposto. É obrigatória uma **Rotação Dupla Direita-Esquerda**:
-  - **Passo 1 — Rotação Simples à Direita no filho direito (`45`) (0,50v):** `38` sobe a filho direito de `30`; `36` mantém-se à esquerda de `38`; `45` desce para a direita de `38` (com `60` à direita de `45`):
-    ```text
-          30 (+2)
+          30
          /  \
-       15    38 (+1)
+       15    38
             /  \
-          36    45 (+1)
+          36    45
                   \
                   60
-    ```
-  - **Passo 2 — Rotação Simples à Esquerda na raiz (`30`) (0,50v):** `38` sobe a nova raiz global; `30` desce para a esquerda de `38` e adota `36` como seu filho direito!
-    ```text
-              38 (0)
-            /    \
-          30      45 (+1)
-         /  \       \
-       15   36      60
-    ```
+  ```
+- **Passo 2 — Rotação Simples à Esquerda na raiz (`30`) (0,90 val.):** (`38` sobe a nova raiz; `30` desce para a esquerda de `38` e adota `36` como filho direito!)
+  ```text
+            38
+          /    \
+        30      45
+       /  \       \
+     15   36      60
+  ```
 
 ---
 
-### Questão 6 (2,0 valores)
-- **a) (0,75 val.)** Arestas direcionadas: `A→B, A→C, A→E, B→D, C→B, C→F, D→F, E→C`.
-  - **Matriz de Adjacências (`6 × 6`):**
-    - `A`: `[0, 1, 1, 0, 1, 0]`
-    - `B`: `[0, 0, 0, 1, 0, 0]`
-    - `C`: `[0, 1, 0, 0, 0, 1]`
-    - `D`: `[0, 0, 0, 0, 0, 1]`
-    - `E`: `[0, 0, 1, 0, 0, 0]`
-    - `F`: `[0, 0, 0, 0, 0, 0]`
-- **b) (1,25 val.)**
-  1. **BFS a partir de `A` (0,60v):** `A` → enfileira `B, C, E` → de `B` enfileira `D` → de `C` enfileira `F` (`B` já visitado) → de `E` (`C` já visitado) → `D` (`F` já visitado) → `F` → **`A, B, C, E, D, F`**.
-  2. **DFS a partir de `A` (0,65v):** `A` → menor vizinho `B` → `D` → `F` (sem saídas, *backtrack* até `A`) → próximo vizinho de `A` não visitado: `C` (`B` e `F` já visitados, *backtrack* a `A`) → próximo vizinho de `A`: `E` (`C` já visitado, fim) → **`A, B, D, F, C, E`**.
+## PARTE 2 (6,0 valores)
 
----
-
-### Questão 7 (2,0 valores)
-- **a) (1,00 val.)**
-  - `λ = n / t` (nº elementos / tamanho da tabela).
-  - Tamanho `t` **primo** evita fatores comuns com regularidades das chaves, espalhando uniformemente os restos `k mod t` por todos os *buckets*.
-  - **Encadeamento:** listas ligadas em cada *bucket* (aceita `λ > 1`, memória extra em ponteiros); **Endereçamento Aberto:** todos os elementos vivem nas células do array (`λ <= 1`, sondando posições alternativas em caso de colisão).
-- **b) (1,00 val.)** Inserções em `t = 7` com Sondagem Linear (`h(k) = k mod 7`):
-  - `14 mod 7 = 0` → `T[0] = 14`
-  - `23 mod 7 = 2` → `T[2] = 23`
-  - `7 mod 7 = 0` (colide em `0`) → `T[1] = 7` *(une os blocos `[0..1]` e `[2]`, formando um bloco contíguo `[0..2]`!)*
-  - `30 mod 7 = 2` (colide em `2`) → `T[3] = 30` *(alarga o bloco contíguo para `[0..3]`!)*
-  - `21 mod 7 = 0` (colide em `0, 1, 2, 3`!) → `T[4] = 21`.
-  - **Tabela final:** `[0: 14, 1: 7, 2: 23, 3: 30, 4: 21, 5: _, 6: _]`. O **agrupamento primário** vê-se na fusão das zonas de colisão de `0` e `2` num único aglomerado `[0..4]`, obrigando `21` a fazer 5 sondagens!
-
----
-
-## GRUPO II — Componente Prática / Código Java (6,0 valores)
-
-### Questão 8 (2,0 valores)
-- *Critérios:* Tratar lista vazia / `target == null` (0,25v); remover ocorrências consecutivas na cabeça `front` (0,60v); remover ocorrências consecutivas no meio/fim sem avançar `previous` indevidamente quando remove! (0,85v); atualizar `count` e retornar total removido (0,30v).
-
+### 1) (2,0 valores)
+Após `espera.addElement(d2)` e `espera.addElement(d1)`, a `Min-Heap` tem **`[d1(prio 1), d2(prio 3)]`** (`d1` na raiz), `tempoTotalOcupado = 10`.
+- **a) Execução com o código original:**
+  - **`(1)` `chamarProximo()`:** Faz `d = espera.removeMin()` (retira `d1` da heap!), vê que `d1.precisaEspecialista() && !especialistaDeServico` é `true`, e **devolve `false`** sem repor `d1`! *Estado:* `espera = [d2]`, `tempoTotalOcupado = 10`.
+  - **`(2)` `chamarProximo()`:** Como `d1` desapareceu, agora `removeMin()` retira `d2` (que não precisa de especialista), atende-o (`10 + 15 = 25`), guarda em `atendidos` e **devolve `true`**! *Estado:* `espera = []` (vazia), `tempoTotalOcupado = 25`.
+  - **`(3)` `totalEmEspera()`:** **Devolve `0`** (`espera = []`, `tempoTotalOcupado = 25`).
+- **b) O que está errado e regra violada:** `espera.removeMin()` remove definitivamente o doente mais urgente da `Min-Heap` **antes** de validar se pode ser atendido. Quando não há especialista, o doente crítico `d1` é perdido do sistema e `d2` passa-lhe à frente, violando a regra *"se não puder avançar, nada muda na sala de espera"*.
+- **c) Correção em Java:**
 ```java
-public int removerTodasOcorrencias(T target) {
-    if (front == null || target == null) {
-        return 0;
+public boolean chamarProximo() throws EmptyCollectionException {
+    if (espera.isEmpty()) {
+        throw new EmptyCollectionException("Sala de espera vazia");
     }
-
-    int removidos = 0;
-
-    // 1. Remover todas as ocorrências que estejam logo na cabeça (front)
-    while (front != null && target.equals(front.getElement())) {
-        LinearNode<T> temp = front;
-        front = front.getNext();
-        temp.setNext(null);
-        count--;
-        removidos++;
+    Doente d = espera.findMin(); // Consulta a raiz em O(1) SEM remover!
+    if (d.precisaEspecialista() && !especialistaDeServico) {
+        return false;            // Nada muda na Min-Heap!
     }
+    espera.removeMin();          // Só remove agora que pode ser atendido
+    tempoTotalOcupado += d.getMinutosAtendimento();
+    atendidos.addToRear(d);
+    return true;
+}
+```
+- **d) Com a implementação corrigida:**
+  - **`(1)` devolve `false`**, **`(2)` devolve `false`** e **`(3)` devolve `2`** (`d1` permanece na raiz da `Min-Heap` e `d2` continua atrás dele; `tempoTotalOcupado = 10`).
+  - Para `d2` ser atendido, o hospital tem primeiro de colocar um especialista ao serviço (`especialistaDeServico = true`) e atender `d1` (prioridade `1`), desbloqueando a raiz da `Min-Heap`.
 
-    // 2. Percorrer o resto da lista (garantidamente front == null ou front != target)
-    LinearNode<T> previous = front;
-    LinearNode<T> current = (front != null) ? front.getNext() : null;
+---
 
-    while (current != null) {
-        if (target.equals(current.getElement())) {
-            // Salta current; previous NÃO avança pois o próximo também pode ser igual a target!
-            LinearNode<T> temp = current;
-            previous.setNext(current.getNext());
-            current = current.getNext();
-            temp.setNext(null);
-            count--;
-            removidos++;
-        } else {
-            previous = current;
-            current = current.getNext();
+### 2) (2,0 valores)
+- **a) Algoritmo na Abordagem A:** Cria-se `UnorderedListADT<Doente> resultado = new ArrayUnorderedList<>()` (que serve ela própria de estrutura auxiliar!). Enquanto `!espera.isEmpty()`, faz-se `Doente d = espera.removeMin()` e `resultado.addToRear(d)`. De seguida, percorre-se `resultado` (com o seu iterador) chamando `espera.addElement(d)` para reconstruir a `Min-Heap`, e devolve-se `resultado`. Como foram extraídos por `removeMin()` sucessivos (*Heap Sort*), os doentes aparecem na lista **ordenados por prioridade crescente (`1, 2, 3...`)**!
+- **b) Complexidade no pior caso (`n` doentes):**
+  - *Registar (`addElement`):* **A = `O(log n)`** | **B = `O(log n)`** (ou `O(n)` se o array interno expandir).
+  - *Chamar próximo (`findMin` + `removeMin`):* **A = `O(log n)`** | **B = `O(log n)`**.
+  - *Listar (`listar`):* **A = `O(n log n)`** (`n` remoções `O(log n)` + `n` reinserções `O(log n)`) | **B = `O(n)`** (percorre o array da árvore uma vez por nível sem mutar a heap).
+- **c) Escolha:** **Abordagem B**, porque atualizar o ecrã a cada 30 segundos em `O(n)` apenas para leitura (sem destruir e reconstruir a heap em `O(n log n)` nem alterar a ordem interna de elementos empatados) é muito mais eficiente e seguro.
+
+---
+
+### 3) (2,0 valores)
+- **a)** O ciclo `for-each` cria um `Iterator<Doente>` com `expectedModCount = modCount`. Quando o 1.º elemento é removido diretamente através de `atendidos.remove(d)`, a lista incrementa `modCount++` sem atualizar `expectedModCount` do iterador. Na iteração seguinte, `it.next()` deteta `modCount != expectedModCount` e lança **`ConcurrentModificationException`** (*fail-fast*)!
+- **b) Correção em Java** *(usando `Iterator.remove()` caso suportado, ou recolhendo numa lista auxiliar de alvos a remover depois do ciclo — esta última funciona mesmo quando `Iterator.remove()` lança `UnsupportedOperationException`!)*:
+```java
+public void apagarDoHistorico(Doente alvo) throws ElementNotFoundException, EmptyCollectionException {
+    UnorderedListADT<Doente> paraRemover = new ArrayUnorderedList<>();
+    for (Doente d : atendidos) {
+        if (d.equals(alvo)) {
+            paraRemover.addToRear(d);
         }
     }
-
-    return removidos;
+    for (Doente d : paraRemover) {
+        atendidos.remove(d); // Remove fora da iteração sobre atendidos!
+    }
 }
 ```
-
----
-
-### Questão 9 (2,0 valores)
-- *Critérios:* Uso correto de `StackADT<Integer>` (0,30v); ordem correta dos operandos `op2 = pop(), op1 = pop()` na subtração e divisão! (0,80v); validação de operandos insuficientes e tamanho final `== 1` (0,60v); parsing e operações (0,30v).
-
-```java
-public static int avaliarPostfix(String expr) throws EmptyCollectionException {
-    if (expr == null || expr.trim().isEmpty()) {
-        throw new IllegalArgumentException("Expressão vazia.");
-    }
-
-    StackADT<Integer> stack = new LinkedStack<>();
-    String[] tokens = expr.trim().split("\\s+");
-
-    for (String token : tokens) {
-        if (token.equals("+") || token.equals("-") || token.equals("*") || token.equals("/")) {
-            if (stack.size() < 2) {
-                throw new IllegalArgumentException("Operandos insuficientes para o operador: " + token);
-            }
-            int op2 = stack.pop(); // 1.º pop é o operando DIREITO!
-            int op1 = stack.pop(); // 2.º pop é o operando ESQUERDO!
-
-            switch (token) {
-                case "+": stack.push(op1 + op2); break;
-                case "-": stack.push(op1 - op2); break;
-                case "*": stack.push(op1 * op2); break;
-                case "/": stack.push(op1 / op2); break;
-            }
-        } else {
-            stack.push(Integer.parseInt(token));
-        }
-    }
-
-    if (stack.size() != 1) {
-        throw new IllegalArgumentException("Expressão Postfix mal formada: sobraram operandos.");
-    }
-
-    return stack.pop();
-}
-```
-
----
-
-### Questão 10 (2,0 valores)
-- **a) (1,25 val.) Cálculo recursivo da altura (em arestas):**
-```java
-public int altura() {
-    return alturaRec(this.root);
-}
-
-private int alturaRec(BinaryTreeNode<T> node) {
-    if (node == null) {
-        return -1; // Árvore vazia = -1; folha vai dar 1 + max(-1, -1) = 0!
-    }
-    int altEsq = alturaRec(node.getLeft());
-    int altDir = alturaRec(node.getRight());
-    return 1 + Math.max(altEsq, altDir);
-}
-```
-- **b) (0,75 val.) `findMax()` iterativo numa BST:**
-```java
-public T findMax() throws EmptyCollectionException {
-    if (isEmpty()) { // ou root == null
-        throw new EmptyCollectionException("A BST está vazia.");
-    }
-    BinaryTreeNode<T> current = this.root;
-    while (current.getRight() != null) {
-        current = current.getRight();
-    }
-    return current.getElement();
-}
-```
-  - **Complexidade:** **`O(log n)`** numa BST equilibrada; **`O(n)`** no pior caso (BST degenerada à direita).
