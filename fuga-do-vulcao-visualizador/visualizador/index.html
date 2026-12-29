@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fuga do Vulcão — Visualizador</title>
+<style>
+  :root {
+    --ink: #2b2118;
+    --ink-soft: #6b5a48;
+    --paper: #f6efe1;
+    --paper-2: #efe4cf;
+    --line: #d9c9a8;
+    --lava: #d4471f;
+    --lava-dark: #8f2a10;
+    --ember: #f29e38;
+    --ok: #3f7d4e;
+    --warn: #c98a12;
+    --sea-1: #8ec5d3;
+    --sea-2: #5b9fb4;
+    --new: #1f8a87;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--ink);
+    background: #e8dcc3;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    height: 100vh;
+  }
+  header {
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    padding: 10px 18px;
+    background: linear-gradient(90deg, #3a1d10, #5c2a13 60%, #7a3415);
+    color: #fbe9d0;
+    box-shadow: 0 2px 8px rgba(0,0,0,.25);
+    z-index: 2;
+  }
+  header h1 {
+    font: 600 20px/1 Georgia, "Times New Roman", serif;
+    margin: 0; letter-spacing: .3px; display: flex; align-items: center; gap: 8px;
+  }
+  header h1 small { font: 400 12px system-ui, sans-serif; opacity: .7; letter-spacing: 0; }
+  .spacer { flex: 1; }
+  button, .btn {
+    font: inherit; font-size: 13px;
+    border: 1px solid rgba(255,255,255,.25);
+    background: rgba(255,255,255,.08); color: inherit;
+    padding: 6px 12px; border-radius: 8px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  button:hover, .btn:hover { background: rgba(255,255,255,.18); }
+  button.primary { background: var(--ember); color: #2b1408; border-color: transparent; font-weight: 600; }
+  button.primary:hover { background: #f7b45c; }
+  button:disabled { opacity: .45; cursor: default; }
+  .status { display: flex; align-items: center; gap: 8px; font-size: 13px; opacity: .9; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #888; }
+  .dot.live { background: #6ee07a; box-shadow: 0 0 0 0 rgba(110,224,122,.7); animation: pulse 1.6s infinite; }
+  .dot.err { background: #ff6b5b; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(110,224,122,.6); } 70% { box-shadow: 0 0 0 8px rgba(110,224,122,0); } 100% { box-shadow: 0 0 0 0 rgba(110,224,122,0); } }
+
+  main { display: grid; grid-template-columns: 1fr 340px; min-height: 0; }
+  #mapWrap { position: relative; min-height: 0; overflow: hidden; }
+  #map { width: 100%; height: 100%; display: block; }
+  #sidebar {
+    background: var(--paper); border-left: 1px solid var(--line);
+    overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px;
+  }
+  .panel { background: #fffaf0; border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; }
+  .panel h2 { font: 600 11px/1 system-ui, sans-serif; text-transform: uppercase; letter-spacing: .8px; color: var(--ink-soft); margin: 0 0 8px; display: flex; justify-content: space-between; align-items: center; }
+  .big { font: 600 30px/1 Georgia, serif; }
+  .row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .muted { color: var(--ink-soft); font-size: 12px; }
+  .bar { height: 8px; background: var(--paper-2); border-radius: 4px; overflow: hidden; margin-top: 8px; }
+  .bar > div { height: 100%; border-radius: 4px; transition: width .5s ease, background .5s; }
+  .stack { display: flex; flex-direction: column; gap: 4px; }
+  .stack .item { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 7px; background: var(--paper-2); border: 1px solid var(--line); font-size: 13px; }
+  .stack .item.top { background: #fde7c6; border-color: var(--ember); }
+  .stack .item .tag { margin-left: auto; font-size: 10px; text-transform: uppercase; letter-spacing: .5px; color: var(--lava-dark); font-weight: 600; }
+  .surv { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 6px 0; border-bottom: 1px dashed var(--line); font-size: 13px; }
+  .surv:last-child { border-bottom: 0; }
+  .chip { font-size: 10px; font-weight: 600; letter-spacing: .4px; padding: 2px 7px; border-radius: 99px; text-transform: uppercase; align-self: center; }
+  .chip.DISPONIVEL { background: #fde7c6; color: #8a4b05; }
+  .chip.RESGATADO { background: #d7ecd9; color: #23562f; }
+  .chip.PERDIDO { background: #e5ddd3; color: #6e6256; text-decoration: line-through; }
+  .chip.urg { background: #fbd2c7; color: var(--lava-dark); }
+  .q { font-size: 13px; padding: 4px 0; }
+  .q b { font-weight: 600; }
+  .issues { font-size: 12px; display: flex; flex-direction: column; gap: 5px; max-height: 220px; overflow-y: auto; }
+  .issue { padding: 5px 8px; border-radius: 6px; border-left: 3px solid; }
+  .issue.erro { background: #fde3dd; border-color: var(--lava); }
+  .issue.aviso { background: #fdf0d2; border-color: var(--warn); }
+  .issue.ok { background: #e1f0e3; border-color: var(--ok); }
+  .toggle { display: flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; user-select: none; }
+
+  footer {
+    background: var(--paper); border-top: 1px solid var(--line);
+    padding: 8px 18px; display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center;
+  }
+  footer button { color: var(--ink); border-color: var(--line); background: #fffaf0; }
+  footer button:hover { background: var(--paper-2); }
+  footer .controls { display: flex; gap: 10px; align-items: center; }
+  #timeline { width: 100%; accent-color: var(--lava); }
+  #turnLabel { font: 600 13px system-ui; min-width: 110px; text-align: right; }
+
+  #logList { max-height: 240px; overflow-y: auto; font-size: 12px; }
+  #log .entry { display: grid; grid-template-columns: 28px 1fr; gap: 6px; padding: 3px 4px; border-radius: 5px; cursor: pointer; }
+  #log .entry:hover { background: var(--paper-2); }
+  #log .entry.cur { background: #fde7c6; }
+  #log .entry .t { color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+  #log .entry .ev { color: var(--lava-dark); }
+
+  #toast { position: absolute; top: 14px; left: 50%; transform: translate(-50%, -20px); opacity: 0;
+    background: #3a1d10; color: #fde7c6; padding: 9px 16px; border-radius: 10px; font-size: 13px; pointer-events: none;
+    box-shadow: 0 6px 18px rgba(0,0,0,.3); transition: all .35s ease; max-width: 80%; text-align: center; }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  #overlay { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(43,33,24,.35); }
+  #overlay.show { display: flex; }
+  #overlay .card { background: var(--paper); border-radius: 16px; padding: 26px 34px; text-align: center; box-shadow: 0 16px 40px rgba(0,0,0,.35); min-width: 300px; }
+  #overlay .card h3 { font: 700 34px Georgia, serif; margin: 0 0 6px; }
+  #overlay .card.VITORIA h3 { color: var(--ok); }
+  #overlay .card.DERROTA h3 { color: var(--lava); }
+  #overlay .card .pts { font: 600 22px Georgia, serif; margin-top: 12px; }
+
+  /* Legenda */
+  #legend { position: fixed; inset: 0; z-index: 10; display: none; align-items: center; justify-content: center; background: rgba(43,33,24,.45); }
+  #legend.show { display: flex; }
+  #legend .sheet { background: var(--paper); border-radius: 16px; box-shadow: 0 16px 40px rgba(0,0,0,.35);
+    width: min(980px, 94vw); max-height: 90vh; overflow-y: auto; padding: 22px 28px 26px; }
+  #legend .top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+  #legend h2 { font: 600 24px Georgia, serif; margin: 0; }
+  #legend .top button { color: var(--ink); border-color: var(--line); background: #fffaf0; }
+  #legend h3 { font: 600 12px system-ui; text-transform: uppercase; letter-spacing: .8px; color: var(--lava-dark);
+    margin: 18px 0 8px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
+  #legend .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 22px; }
+  #legend .it { display: grid; grid-template-columns: 92px 1fr; gap: 10px; align-items: center; padding: 3px 0; }
+  #legend .it svg { width: 92px; height: 56px; overflow: visible; }
+  #legend .it b { display: block; font-size: 13.5px; }
+  #legend .it span { font-size: 12.5px; color: var(--ink-soft); }
+  #legend p.note { font-size: 13px; color: var(--ink-soft); margin: 6px 0 0; }
+  #legend kbd { font: 12px ui-monospace, monospace; background: #fffaf0; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; }
+
+  #empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+  #empty .card { max-width: 520px; background: rgba(255,250,240,.95); border: 1px solid var(--line); border-radius: 16px; padding: 24px 28px; box-shadow: 0 10px 30px rgba(0,0,0,.15); }
+  #empty h3 { font: 600 22px Georgia, serif; margin: 0 0 10px; }
+  #empty ol { padding-left: 20px; margin: 8px 0; }
+  #empty code { background: var(--paper-2); padding: 1px 5px; border-radius: 4px; }
+  #empty .drop { margin-top: 12px; border: 2px dashed var(--line); border-radius: 10px; padding: 12px; text-align: center; color: var(--ink-soft); }
+  body.dragging #empty .drop { border-color: var(--lava); color: var(--lava); }
+
+  /* SVG */
+  .loc-label { font: 600 15px Georgia, serif; fill: var(--ink); paint-order: stroke; stroke: rgba(246,239,225,.9); stroke-width: 4px; }
+  .cost-label { font: 700 13px system-ui; }
+  .edge { transition: opacity .4s; }
+  .edge.pulse .edge-line { animation: edgepulse 1.2s ease 3; }
+  @keyframes edgepulse { 50% { stroke-width: 14; } }
+  .node { transition: opacity .4s; cursor: default; }
+  #player { transition: transform .7s cubic-bezier(.45,.05,.3,1); }
+  .smoke { animation: smoke 6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  @keyframes smoke { 0% { opacity: .0; transform: translateY(6px) scale(.8); } 30% { opacity: .55; } 100% { opacity: 0; transform: translateY(-40px) scale(1.5); } }
+  .glow { animation: glow 2.4s ease-in-out infinite alternate; }
+  @keyframes glow { from { opacity: .6; } to { opacity: 1; } }
+  .route { animation: routeglow 1.8s ease-in-out infinite alternate; }
+  @keyframes routeglow { from { stroke-opacity: .55; } to { stroke-opacity: 1; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>🌋 Fuga do Vulcão <small>visualizador de estados · ED 2026/2027</small></h1>
+  <button class="primary" id="btnFolder" title="Escolher a pasta para onde o jogo escreve os estados">📂 Monitorizar pasta</button>
+  <button id="btnFiles" title="Abrir um conjunto de ficheiros de estado (sem monitorização)">📄 Abrir ficheiros</button>
+  <button id="btnHttp" style="display:none" title="Monitorizar a pasta estados/ servida pelo jwebserver">🌐 Monitorizar estados/</button>
+  <button id="btnLegend" title="O que significa cada elemento do mapa (tecla L)">❓ Legenda</button>
+  <input type="file" id="fileInput" accept=".json,application/json" multiple hidden>
+  <div class="status"><span class="dot" id="dot"></span><span id="statusText">Sem fonte de dados</span></div>
+</header>
+
+<main>
+  <div id="mapWrap">
+    <svg id="map" viewBox="-40 -40 1080 680" preserveAspectRatio="xMidYMid meet" aria-label="Mapa da ilha"></svg>
+    <div id="toast"></div>
+    <div id="overlay"><div class="card" id="endCard"></div></div>
+    <div id="empty">
+      <div class="card">
+        <h3>À espera de estados do jogo</h3>
+        <ol>
+          <li>Carregue em <b>📂 Monitorizar pasta</b> e escolha a pasta onde o jogo escreve os ficheiros <code>estado-NNNN.json</code>.</li>
+          <li>Corra o jogo (ou o <code>ReprodutorEstados</code>). Cada novo estado aparece aqui automaticamente.</li>
+        </ol>
+        <p class="muted">A monitorização de pastas precisa de Chrome ou Edge. Noutros browsers, use <b>📄 Abrir ficheiros</b> para rever uma partida já terminada, ou sirva a pasta com <code>jwebserver</code> (ver README).</p>
+        <div class="drop">…ou arraste para aqui ficheiros de estado</div>
+      </div>
+    </div>
+  </div>
+
+  <aside id="sidebar">
+    <div class="panel">
+      <h2>Turno <span id="sbTurn" class="muted"></span></h2>
+      <div id="sbAction" style="font-size:14px;font-weight:600">—</div>
+      <div id="sbEvents" class="muted" style="margin-top:4px"></div>
+    </div>
+    <div class="panel">
+      <div class="row">
+        <div><h2>Tempo restante</h2><div class="big" id="sbTime">—</div></div>
+        <div style="text-align:right"><h2>Pontuação</h2><div class="big" id="sbScore">—</div></div>
+      </div>
+      <div class="bar"><div id="sbTimeBar" style="width:0"></div></div>
+      <div class="muted" id="sbTimeNote" style="margin-top:4px"></div>
+    </div>
+    <div class="panel">
+      <h2>Recursos do jogador <span class="muted" style="text-transform:none;letter-spacing:0">ordem de utilização</span></h2>
+      <div class="stack" id="sbRes"></div>
+    </div>
+    <div class="panel">
+      <h2>Sobreviventes</h2>
+      <div id="sbSurv"></div>
+    </div>
+    <div class="panel">
+      <h2>Consultas</h2>
+      <div id="sbQueries"></div>
+    </div>
+    <div class="panel" id="log">
+      <h2>Histórico de decisões</h2>
+      <div id="logList"></div>
+    </div>
+    <div class="panel">
+      <h2>Verificação <span class="muted" style="text-transform:none;letter-spacing:0" id="sbIssueCount"></span></h2>
+      <div class="issues" id="sbIssues"></div>
+    </div>
+  </aside>
+</main>
+
+<div id="legend" role="dialog" aria-label="Legenda">
+  <div class="sheet">
+    <div class="top"><h2>Legenda do mapa</h2><button id="btnLegendClose">Fechar ✕</button></div>
+    <p class="note">Passe o rato por cima de qualquer elemento do mapa para ver os detalhes (nome, custo, valor, turnos restantes…).</p>
+
+    <h3>Locais</h3>
+    <div class="grid">
+      <div class="it"><svg viewBox="-46 -30 92 56"><circle r="20" fill="#fff6e0" stroke="#6e4a26" stroke-width="3" filter="url(#fShadow)"/><text text-anchor="middle" y="6" style="font:17px system-ui">⚑</text></svg><div><b>Ponto de partida</b><span>Onde o jogador começa a partida (marcado com uma bandeira).</span></div></div>
+      <div class="it"><svg viewBox="-46 -30 92 56"><circle r="24" fill="#5f6b5a" stroke="#f4f0e2" stroke-width="3"/><circle r="16" fill="none" stroke="#f4f0e2" stroke-width="2"/><text text-anchor="middle" y="7" fill="#f4f0e2" style="font:700 19px system-ui">H</text></svg><div><b>Ponto de extração</b><span>O heliporto: chegar aqui dá a vitória.</span></div></div>
+      <div class="it"><svg viewBox="-46 -30 92 56"><circle r="20" fill="#fff6e0" stroke="#6e4a26" stroke-width="3" filter="url(#fShadow)"/><text text-anchor="middle" y="6" style="font:17px system-ui">•</text></svg><div><b>Local visitado</b><span>O jogador já esteve aqui (contorno cheio).</span></div></div>
+      <div class="it"><svg viewBox="-46 -30 92 56"><circle r="20" fill="#f0e6cd" stroke="#a08766" stroke-width="2" stroke-dasharray="4 3" filter="url(#fShadow)"/></svg><div><b>Local conhecido</b><span>Adjacente a um local visitado: o jogador sabe que existe, mas ainda não lá foi (contorno tracejado).</span></div></div>
+      <div class="it"><svg viewBox="-46 -30 92 56"><g opacity=".45"><circle r="20" fill="#f0e6cd" stroke="#a08766" stroke-width="2" stroke-dasharray="4 3" filter="url(#fShadow)"/><text text-anchor="middle" y="6" style="font:17px system-ui">?</text></g></svg><div><b>Local desconhecido</b><span>Só aparece, esbatido, com a opção «Mapa completo» ligada.</span></div></div>
+      <div class="it"><svg viewBox="-46 -34 92 56"><g transform="translate(0,-4)"><ellipse cx="0" cy="22" rx="13" ry="4" fill="rgba(0,0,0,.25)"/><path d="M0,18 C-12,2 -14,-6 -14,-12 A14,14 0 1,1 14,-12 C14,-6 12,2 0,18Z" fill="#d4471f" stroke="#fff" stroke-width="2.5"/><circle cx="0" cy="-12" r="6" fill="#fff"/></g></svg><div><b>Jogador</b><span>Posição atual do jogador. Desloca-se a cada movimento.</span></div></div>
+    </div>
+
+    <h3>Caminhos</h3>
+    <div class="grid">
+      <div class="it"><svg viewBox="-46 -28 92 56"><line x1="-44" y1="0" x2="44" y2="0" stroke="#f3e6c4" stroke-width="9" stroke-linecap="round"/><line x1="-44" y1="0" x2="44" y2="0" stroke="#8a6b45" stroke-width="2.5" stroke-dasharray="6 6" stroke-linecap="round"/><rect x="-10.75" y="-12" width="21.5" height="24" rx="5" fill="#a87b4f" stroke="#6e4a26" stroke-width="1.5"/><text text-anchor="middle" y="5" fill="#fff6e6" style="font:700 13px system-ui">3</text></svg><div><b>Caminho</b><span>O número é o custo atual, em unidades de tempo. Os caminhos podem ser percorridos nos dois sentidos.</span></div></div>
+      <div class="it"><svg viewBox="-46 -28 92 56"><line x1="-44" y1="0" x2="44" y2="0" stroke="#f3e6c4" stroke-width="9" stroke-linecap="round"/><line x1="-44" y1="0" x2="44" y2="0" stroke="#8a6b45" stroke-width="2.5" stroke-dasharray="6 6" stroke-linecap="round"/><rect x="-18.25" y="-12" width="36.5" height="24" rx="5" fill="#ffe2b8" stroke="#d4471f" stroke-width="1.5"/><text text-anchor="middle" y="5" fill="#8f2a10" style="font:700 13px system-ui">4→6</text></svg><div><b>Custo aumentado</b><span>Um evento tornou o caminho mais caro: custo original → custo atual.</span></div></div>
+      <div class="it"><svg viewBox="-46 -28 92 56"><line x1="-44" y1="0" x2="44" y2="0" stroke="#f3e6c4" stroke-width="9" stroke-linecap="round"/><line x1="-44" y1="0" x2="44" y2="0" stroke="#1f8a87" stroke-width="2.5" stroke-dasharray="10 5" stroke-linecap="round"/><rect x="-10.75" y="-12" width="21.5" height="24" rx="5" fill="#d8f0ee" stroke="#1f8a87" stroke-width="1.5"/><text text-anchor="middle" y="5" fill="#0d4f4d" style="font:700 13px system-ui">5</text></svg><div><b>Caminho novo</b><span>Criado por um evento; não existia no mapa original.</span></div></div>
+      <div class="it"><svg viewBox="-46 -28 92 56"><line x1="-44" y1="0" x2="44" y2="0" stroke="#e8652b" stroke-width="9" stroke-linecap="round"/><line x1="-44" y1="0" x2="44" y2="0" stroke="#7a1f0b" stroke-width="2" stroke-dasharray="3 7" stroke-linecap="round"/><rect x="-10.75" y="-12" width="21.5" height="24" rx="5" fill="#7a1f0b" stroke="#3d0f05" stroke-width="1.5"/><text text-anchor="middle" y="5" fill="#ffd8c9" style="font:700 13px system-ui">✕</text></svg><div><b>Caminho bloqueado</b><span>Coberto de lava: não pode ser percorrido (permanente).</span></div></div>
+      <div class="it"><svg viewBox="-46 -28 92 56"><line x1="-44" y1="0" x2="44" y2="0" stroke="#fff3a6" stroke-width="22" stroke-linecap="round" opacity=".75"/><line x1="-44" y1="0" x2="44" y2="0" stroke="#f3e6c4" stroke-width="9" stroke-linecap="round"/><line x1="-44" y1="0" x2="44" y2="0" stroke="#8a6b45" stroke-width="2.5" stroke-dasharray="6 6" stroke-linecap="round"/><rect x="-10.75" y="-12" width="21.5" height="24" rx="5" fill="#a87b4f" stroke="#6e4a26" stroke-width="1.5"/><text text-anchor="middle" y="5" fill="#fff6e6" style="font:700 13px system-ui">4</text></svg><div><b>Caminho mais curto</b><span>Realce amarelo: o percurso de menor custo até à extração, só por locais conhecidos. Pode ser desligado no rodapé.</span></div></div>
+      <div class="it"><svg opacity=".35" viewBox="-46 -28 92 56"><line x1="-44" y1="0" x2="44" y2="0" stroke="#f3e6c4" stroke-width="9" stroke-linecap="round"/><line x1="-44" y1="0" x2="44" y2="0" stroke="#8a6b45" stroke-width="2.5" stroke-dasharray="6 6" stroke-linecap="round"/><rect x="-10.75" y="-12" width="21.5" height="24" rx="5" fill="#a87b4f" stroke="#6e4a26" stroke-width="1.5"/><text text-anchor="middle" y="5" fill="#fff6e6" style="font:700 13px system-ui">3</text></svg><div><b>Caminho fora do conhecido</b><span>Liga a um local desconhecido. Só aparece com «Mapa completo».</span></div></div>
+    </div>
+
+    <h3>Sobreviventes</h3>
+    <p class="note" style="margin-top:0">Aparecem como uma marca por cima do local onde estão. O número é quantos turnos ainda podem esperar; ao chegar a 0, perdem-se.</p>
+    <div class="grid">
+      <div class="it"><svg viewBox="-46 -28 92 56" style="overflow:hidden"><circle cy="34" r="20" fill="#fff6e0" stroke="#6e4a26" stroke-width="3" opacity=".5"/><rect x="-13" y="-14" width="26" height="24" rx="12" fill="#4d8a5c" stroke="#fff" stroke-width="2" opacity="1"/><text text-anchor="middle" y="3" fill="#fff" style="font:700 12px system-ui">7</text></svg><div><b>Sem pressa</b><span>5 ou mais turnos restantes.</span></div></div>
+      <div class="it"><svg viewBox="-46 -28 92 56" style="overflow:hidden"><circle cy="34" r="20" fill="#fff6e0" stroke="#6e4a26" stroke-width="3" opacity=".5"/><rect x="-13" y="-14" width="26" height="24" rx="12" fill="#e0951c" stroke="#fff" stroke-width="2" opacity="1"/><text text-anchor="middle" y="3" fill="#fff" style="font:700 12px system-ui">4</text></svg><div><b>Atenção</b><span>3 ou 4 turnos restantes.</span></div></div>
+      <div class="it"><svg viewBox="-46 -28 92 56" style="overflow:hidden"><circle cy="34" r="20" fill="#fff6e0" stroke="#6e4a26" stroke-width="3" opacity=".5"/><rect x="-13" y="-14" width="26" height="24" rx="12" fill="#d4471f" stroke="#fff" stroke-width="2" opacity="1"/><text text-anchor="middle" y="3" fill="#fff" style="font:700 12px system-ui">2</text></svg><div><b>Urgente</b><span>1 ou 2 turnos restantes.</span></div></div>
+      <div class="it"><svg viewBox="-46 -28 92 56" style="overflow:hidden"><circle cy="34" r="20" fill="#fff6e0" stroke="#6e4a26" stroke-width="3" opacity=".5"/><rect x="-13" y="-14" width="26" height="24" rx="12" fill="#d4471f" stroke="#fff" stroke-width="2" opacity="1"/><text text-anchor="middle" y="3" fill="#fff" style="font:700 12px system-ui">2</text><rect x="-17" y="-18" width="34" height="32" rx="16" fill="none" stroke="#d4471f" stroke-width="2" stroke-dasharray="4 3"/></svg><div><b>O mais urgente</b><span>Contorno tracejado: o sobrevivente indicado pela consulta «mais urgente».</span></div></div>
+      <div class="it"><svg viewBox="-46 -28 92 56" style="overflow:hidden"><circle cy="34" r="20" fill="#fff6e0" stroke="#6e4a26" stroke-width="3" opacity=".5"/><rect x="-13" y="-14" width="26" height="24" rx="12" fill="#3f7d4e" stroke="#fff" stroke-width="2" opacity="0.8"/><text text-anchor="middle" y="3" fill="#fff" style="font:700 12px system-ui">✓</text></svg><div><b>Resgatado</b><span>Já foi resgatado; o valor foi somado à pontuação.</span></div></div>
+      <div class="it"><svg viewBox="-46 -28 92 56" style="overflow:hidden"><circle cy="34" r="20" fill="#fff6e0" stroke="#6e4a26" stroke-width="3" opacity=".5"/><rect x="-13" y="-14" width="26" height="24" rx="12" fill="#8d8378" stroke="#fff" stroke-width="2" opacity="0.8"/><text text-anchor="middle" y="3" fill="#fff" style="font:700 12px system-ui">✕</text></svg><div><b>Perdido</b><span>Esgotaram-se os turnos antes do resgate.</span></div></div>
+    </div>
+
+    <h3>Recursos</h3>
+    <p class="note" style="margin-top:0">No mapa, os recursos por apanhar aparecem em pequenos círculos ao lado do local. Os que o jogador já tem estão na barra lateral, pela ordem em que podem ser usados (o de cima é o próximo).</p>
+    <div class="grid">
+      <div class="it"><svg viewBox="-46 -28 92 56"><circle cx="-14" cy="10" r="20" fill="#fff6e0" stroke="#6e4a26" stroke-width="3" opacity=".5"/><circle cx="12" cy="-6" r="13" fill="#fffaf0" stroke="#c9b48c"/><text x="12" text-anchor="middle" y="0" style="font:15px system-ui">💧</text></svg><div><b>Água</b><span>Devolve tempo ao jogador.</span></div></div>
+      <div class="it"><svg viewBox="-46 -28 92 56"><circle cx="-14" cy="10" r="20" fill="#fff6e0" stroke="#6e4a26" stroke-width="3" opacity=".5"/><circle cx="12" cy="-6" r="13" fill="#fffaf0" stroke="#c9b48c"/><text x="12" text-anchor="middle" y="0" style="font:15px system-ui">🪢</text></svg><div><b>Corda</b><span>Reduz o custo do próximo movimento.</span></div></div>
+      <div class="it"><svg viewBox="-46 -28 92 56"><circle cx="-14" cy="10" r="20" fill="#fff6e0" stroke="#6e4a26" stroke-width="3" opacity=".5"/><circle cx="12" cy="-6" r="13" fill="#fffaf0" stroke="#c9b48c"/><text x="12" text-anchor="middle" y="0" style="font:15px system-ui">🩹</text></svg><div><b>Kit médico</b><span>Dá mais turnos a um sobrevivente no local onde o jogador está.</span></div></div>
+      <div class="it"><svg viewBox="-46 -28 92 56"><circle cx="-14" cy="10" r="20" fill="#fff6e0" stroke="#6e4a26" stroke-width="3" opacity=".5"/><circle cx="12" cy="-6" r="13" fill="#fffaf0" stroke="#c9b48c"/><text x="12" text-anchor="middle" y="0" style="font:15px system-ui">📦</text></svg><div><b>Outro recurso</b><span>Qualquer tipo definido pelo grupo. O nome aparece ao passar o rato.</span></div></div>
+    </div>
+
+    <h3>Outros elementos</h3>
+    <div class="grid">
+      <div class="it"><svg viewBox="-46 -40 92 70"><g transform="scale(.5) translate(0,20)"><path d="M-80,30 L-24,-38 L24,-38 L80,30 Z" fill="#7b5a43" stroke="#5a3e2c" stroke-width="2"/><path d="M-24,-38 L24,-38 L14,-26 L4,-30 L-6,-22 L-16,-30 Z" fill="url(#gLava)"/><path d="M-4,-30 C-8,-10 4,0 -6,30 L4,30 C10,4 0,-12 6,-30 Z" fill="url(#gLava)" opacity=".85"/><circle cx="2" cy="-55" r="14" fill="#9a9086" opacity=".6"/></g></svg><div><b>Vulcão</b><span>Apenas decorativo; é colocado na zona mais livre da ilha.</span></div></div>
+      <div class="it"><svg viewBox="-46 -28 92 56"><rect x="-44" y="-14" width="88" height="28" rx="7" fill="#3a1d10"/><text text-anchor="middle" y="5" fill="#fde7c6" style="font:11px system-ui">🌋 evento…</text></svg><div><b>Aviso de evento</b><span>Surge no topo do mapa quando há um evento de perigo nesse turno: «ignorado» se não se aplicou, «sofrido» se afetou o local do jogador.</span></div></div>
+    </div>
+
+    <h3>Barra lateral e rodapé</h3>
+    <div class="grid">
+      <div class="it"><svg viewBox="-46 -28 92 56"><text text-anchor="middle" y="8" style="font:600 26px Georgia">11</text></svg><div><b>Tempo e pontuação</b><span>A barra muda de cor (verde, amarelo, vermelho) à medida que o tempo se esgota.</span></div></div>
+      <div class="it"><svg viewBox="-46 -28 92 56"><rect x="-44" y="-12" width="88" height="24" rx="5" fill="#fde3dd" stroke="#d4471f"/><rect x="-44" y="-12" width="3" height="24" fill="#d4471f"/></svg><div><b>Verificação</b><span>Erros (vermelho) e avisos (amarelo) de coerência do estado, por exemplo um recurso usado fora de ordem.</span></div></div>
+      <div class="it"><svg viewBox="-46 -28 92 56"><line x1="-40" y1="0" x2="40" y2="0" stroke="#d9c9a8" stroke-width="5" stroke-linecap="round"/><line x1="-40" y1="0" x2="6" y2="0" stroke="#d4471f" stroke-width="5" stroke-linecap="round"/><circle cx="6" r="7" fill="#d4471f"/></svg><div><b>Linha temporal</b><span>Navegar pelos turnos: <kbd>←</kbd> <kbd>→</kbd>, <kbd>espaço</kbd> para reproduzir. «Ao vivo» acompanha o estado mais recente.</span></div></div>
+      <div class="it"><svg viewBox="-46 -28 92 56"><rect x="-44" y="-14" width="88" height="28" rx="6" fill="#fde7c6" stroke="#f29e38"/><text x="-36" y="5" style="font:12px system-ui">3</text><text x="-22" y="5" style="font:11px system-ui">Mover…</text></svg><div><b>Histórico de decisões</b><span>Todas as ações e eventos, por turno. Clicar numa linha salta para esse turno.</span></div></div>
+    </div>
+  </div>
+</div>
+<footer>
+  <div class="controls">
+    <button id="btnFirst" title="Primeiro estado">⏮</button>
+    <button id="btnPrev" title="Anterior (←)">◀</button>
+    <button id="btnPlay" title="Reproduzir (espaço)">▶</button>
+    <button id="btnNext" title="Seguinte (→)">▶|</button>
+  </div>
+  <input type="range" id="timeline" min="0" max="0" value="0" disabled>
+  <div class="controls">
+    <span id="turnLabel">—</span>
+    <label class="toggle"><input type="checkbox" id="chkLive" checked> Ao vivo</label>
+    <label class="toggle"><input type="checkbox" id="chkFog"> Mapa completo</label>
+    <label class="toggle"><input type="checkbox" id="chkRoute" checked> Caminho mais curto</label>
+  </div>
+</footer>
+
+<script>
+"use strict";
+/* ====================================================================
+   Estado da aplicação
+   ==================================================================== */
+const POLL_MS = 500;
+const app = {
+  files: new Map(),      // nome -> { stamp, state|null, error|null }
+  states: [],            // [{ name, state, error }] ordenados por turno
+  idx: -1,
+  source: null,          // 'dir' | 'files' | 'http'
+  dirHandle: null,
+  httpBase: null,
+  pollTimer: null,
+  playTimer: null,
+  layoutCache: null,
+  lastRenderedIdx: -1,
+};
+const $ = (id) => document.getElementById(id);
+const SVGNS = "http://www.w3.org/2000/svg";
+
+/* ====================================================================
+   Fontes de dados
+   ==================================================================== */
+function setStatus(kind, text) {
+  $("dot").className = "dot" + (kind ? " " + kind : "");
+  $("statusText").textContent = text;
+}
+
+function stopSources() {
+  clearInterval(app.pollTimer); app.pollTimer = null;
+  app.dirHandle = null; app.httpBase = null;
+}
+
+function resetData() {
+  app.files.clear(); app.states = []; app.idx = -1; app.layoutCache = null; app.lastRenderedIdx = -1;
+}
+
+$("btnFolder").onclick = async () => {
+  if (!window.showDirectoryPicker) {
+    alert("Este browser não permite monitorizar pastas.\nUse Chrome ou Edge, ou abra os ficheiros com «Abrir ficheiros», ou sirva a pasta com jwebserver (ver README).");
+    return;
+  }
+  try {
+    const h = await window.showDirectoryPicker({ id: "fuga-vulcao-estados", mode: "read" });
+    stopSources(); resetData();
+    app.source = "dir"; app.dirHandle = h;
+    setStatus("live", `A monitorizar «${h.name}»`);
+    await pollDir();
+    app.pollTimer = setInterval(pollDir, POLL_MS);
+  } catch (e) {
+    if (e.name !== "AbortError") { setStatus("err", "Erro ao abrir a pasta: " + e.message); }
+  }
+};
+
+async function pollDir() {
+  const h = app.dirHandle; if (!h) return;
+  const seen = new Set();
+  let changed = false;
+  try {
+    for await (const entry of h.values()) {
+      if (entry.kind !== "file" || !/\.json$/i.test(entry.name)) continue;
+      seen.add(entry.name);
+      const f = await entry.getFile();
+      const stamp = f.lastModified + ":" + f.size;
+      const prev = app.files.get(entry.name);
+      if (prev && prev.stamp === stamp && !prev.partial) continue;
+      changed = ingest(entry.name, stamp, await f.text()) || changed;
+    }
+  } catch (e) {
+    setStatus("err", "Erro a ler a pasta: " + e.message); return;
+  }
+  for (const name of [...app.files.keys()]) if (!seen.has(name)) { app.files.delete(name); changed = true; }
+  setStatus("live", `A monitorizar «${h.name}» · ${app.states.length} estado(s)`);
+  if (changed) rebuild();
+}
+
+/** Processa o conteúdo de um ficheiro. Devolve true se algo mudou. */
+function ingest(name, stamp, text) {
+  let state = null, error = null, partial = false;
+  try { state = JSON.parse(text); }
+  catch (e) {
+    // Pode ser um ficheiro ainda a ser escrito: tenta de novo no próximo ciclo.
+    partial = true; error = "JSON inválido: " + e.message;
+    const prev = app.files.get(name);
+    if (prev && prev.state) { prev.partial = true; return false; }
+  }
+  app.files.set(name, { stamp, state, error, partial });
+  return true;
+}
+
+function rebuild() {
+  const wasAtEnd = app.idx >= app.states.length - 1;
+  const curName = app.states[app.idx]?.name;
+  const list = [...app.files.entries()].map(([name, v]) => ({ name, state: v.state, error: v.error }));
+  list.sort((a, b) => {
+    const ta = a.state?.turno ?? Infinity, tb = b.state?.turno ?? Infinity;
+    return ta - tb || a.name.localeCompare(b.name);
+  });
+  const parsed = list.filter((x) => x.state);
+  // nova partida? (o conjunto de locais mudou)
+  const sig = parsed[0] ? JSON.stringify((parsed[0].state.locais || []).map((l) => l.id)) : "";
+  if (app.layoutCache && app.layoutCache.sig !== sig) app.layoutCache = null;
+  app.states = parsed;
+  app.badFiles = list.filter((x) => !x.state);
+  const tl = $("timeline");
+  tl.max = Math.max(0, app.states.length - 1); tl.disabled = app.states.length < 2;
+  if (!app.states.length) { app.idx = -1; render(); return; }
+  if ($("chkLive").checked && (wasAtEnd || app.idx < 0)) app.idx = app.states.length - 1;
+  else {
+    const k = app.states.findIndex((s) => s.name === curName);
+    app.idx = k >= 0 ? k : Math.min(app.idx, app.states.length - 1);
+  }
+  render();
+}
+
+// Ficheiros avulsos (sem monitorização)
+$("btnFiles").onclick = () => $("fileInput").click();
+$("fileInput").onchange = (e) => loadFileList(e.target.files);
+async function loadFileList(fileList) {
+  const files = [...fileList].filter((f) => /\.json$/i.test(f.name));
+  if (!files.length) return;
+  stopSources(); resetData();
+  app.source = "files";
+  for (const f of files) ingest(f.name, f.lastModified + ":" + f.size, await f.text());
+  $("chkLive").checked = false;
+  rebuild(); app.idx = 0; render();
+  setStatus("", `${files.length} ficheiro(s) carregado(s) — sem monitorização`);
+}
+document.addEventListener("dragover", (e) => { e.preventDefault(); document.body.classList.add("dragging"); });
+document.addEventListener("dragleave", (e) => { if (!e.relatedTarget) document.body.classList.remove("dragging"); });
+document.addEventListener("drop", (e) => { e.preventDefault(); document.body.classList.remove("dragging"); loadFileList(e.dataTransfer.files); });
+
+// Servidor HTTP (ex.: jwebserver a servir a raiz do projeto)
+if (location.protocol.startsWith("http")) {
+  $("btnHttp").style.display = "";
+  $("btnHttp").onclick = () => {
+    const p = prompt("Caminho da pasta monitorizada, relativo a esta página:", "../estados/");
+    if (!p) return;
+    stopSources(); resetData();
+    app.source = "http"; app.httpBase = new URL(p.endsWith("/") ? p : p + "/", location.href);
+    pollHttp(); app.pollTimer = setInterval(pollHttp, POLL_MS);
+  };
+}
+async function pollHttp() {
+  try {
+    const r = await fetch(app.httpBase, { cache: "no-store" });
+    const html = await r.text();
+    const names = [...html.matchAll(/href="([^"?#]+\.json)"/gi)].map((m) => decodeURIComponent(m[1].split("/").pop()));
+    const uniq = [...new Set(names)];
+    let changed = false;
+    for (const n of uniq) {
+      const resp = await fetch(new URL(n, app.httpBase), { cache: "no-store" });
+      const stamp = (resp.headers.get("last-modified") || "") + ":" + (resp.headers.get("content-length") || "");
+      const prev = app.files.get(n);
+      if (prev && prev.stamp === stamp && !prev.partial) continue;
+      changed = ingest(n, stamp, await resp.text()) || changed;
+    }
+    for (const n of [...app.files.keys()]) if (!uniq.includes(n)) { app.files.delete(n); changed = true; }
+    setStatus("live", `A monitorizar ${app.httpBase.pathname} · ${app.states.length} estado(s)`);
+    if (changed) rebuild();
+  } catch (e) { setStatus("err", "Erro a ler " + app.httpBase + ": " + e.message); }
+}
+
+/* ====================================================================
+   Navegação
+   ==================================================================== */
+function go(i, fromUser = true) {
+  if (!app.states.length) return;
+  app.idx = Math.max(0, Math.min(app.states.length - 1, i));
+  if (fromUser && app.idx < app.states.length - 1) $("chkLive").checked = false;
+  render();
+}
+$("btnFirst").onclick = () => go(0);
+$("btnPrev").onclick = () => go(app.idx - 1);
+$("btnNext").onclick = () => go(app.idx + 1);
+$("timeline").oninput = (e) => go(+e.target.value);
+$("chkLive").onchange = (e) => { if (e.target.checked) go(app.states.length - 1, false); };
+$("btnPlay").onclick = togglePlay;
+function togglePlay() {
+  if (app.playTimer) { clearInterval(app.playTimer); app.playTimer = null; $("btnPlay").textContent = "▶"; return; }
+  if (app.idx >= app.states.length - 1) go(0);
+  $("btnPlay").textContent = "⏸";
+  app.playTimer = setInterval(() => {
+    if (app.idx >= app.states.length - 1) { togglePlay(); return; }
+    go(app.idx + 1);
+  }, 1400);
+}
+// Legenda
+const legend = $("legend");
+$("btnLegend").onclick = () => legend.classList.add("show");
+$("btnLegendClose").onclick = () => legend.classList.remove("show");
+legend.onclick = (e) => { if (e.target === legend) legend.classList.remove("show"); };
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") legend.classList.remove("show");
+  else if ((e.key === "l" || e.key === "L") && !(e.target.tagName === "INPUT" && e.target.type === "text")) legend.classList.toggle("show");
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.target.tagName === "INPUT" && e.target.type !== "checkbox" && e.target.type !== "range") return;
+  if (e.key === "ArrowLeft") go(app.idx - 1);
+  else if (e.key === "ArrowRight") go(app.idx + 1);
+  else if (e.key === " ") { e.preventDefault(); togglePlay(); }
+});
+$("chkFog").onchange = () => render(true);
+$("chkRoute").onchange = () => render(true);
+
+/* ====================================================================
+   Validação (estrutura + coerência entre estados consecutivos)
+   ==================================================================== */
+function validate(s, prev) {
+  const out = [];
+  const err = (m) => out.push({ k: "erro", m }), warn = (m) => out.push({ k: "aviso", m });
+  const req = (obj, keys, where) => keys.forEach((k) => { if (obj == null || obj[k] === undefined) err(`Falta o campo «${k}» em ${where}.`); });
+  req(s, ["versao", "turno", "tempoInicial", "partida", "extracao", "jogador", "locais", "caminhos", "sobreviventes"], "estado");
+  if (s.versao !== undefined && s.versao !== "1.0") warn(`versao = «${s.versao}» (esperado "1.0").`);
+  if (!Array.isArray(s.locais) || !Array.isArray(s.caminhos) || !Array.isArray(s.sobreviventes) || !s.jogador) return out;
+  req(s.jogador, ["local", "tempoRestante", "pontuacao", "recursos"], "jogador");
+  const ids = new Set();
+  s.locais.forEach((l, i) => {
+    req(l, ["id", "nome", "estado", "recursos"], `locais[${i}]`);
+    if (ids.has(l.id)) err(`Local repetido: «${l.id}».`);
+    ids.add(l.id);
+    if (l.estado && !["VISITADO", "CONHECIDO", "DESCONHECIDO"].includes(l.estado)) err(`Local «${l.id}»: estado inválido «${l.estado}».`);
+  });
+  const ref = (id, where) => { if (id !== undefined && id !== null && !ids.has(id)) err(`${where} refere o local inexistente «${id}».`); };
+  ref(s.partida, "partida"); ref(s.extracao, "extracao"); ref(s.jogador.local, "jogador.local");
+  const pairs = new Set();
+  s.caminhos.forEach((c, i) => {
+    req(c, ["origem", "destino", "custo", "estado"], `caminhos[${i}]`);
+    ref(c.origem, `caminhos[${i}]`); ref(c.destino, `caminhos[${i}]`);
+    const k = [c.origem, c.destino].sort().join("|");
+    if (pairs.has(k)) warn(`Caminho ${c.origem}–${c.destino} aparece mais do que uma vez (os caminhos são bidirecionais).`);
+    pairs.add(k);
+    if (typeof c.custo === "number" && c.custo < 0) err(`Caminho ${c.origem}–${c.destino} com custo negativo.`);
+    if (c.estado && !["ATIVO", "BLOQUEADO"].includes(c.estado)) err(`Caminho ${c.origem}–${c.destino}: estado inválido «${c.estado}».`);
+  });
+  s.sobreviventes.forEach((v, i) => {
+    req(v, ["id", "local", "valor", "turnosRestantes", "estado"], `sobreviventes[${i}]`);
+    ref(v.local, `Sobrevivente «${v.id}»`);
+    if (v.estado === "DISPONIVEL" && v.turnosRestantes <= 0) warn(`Sobrevivente «${v.id}» disponível com 0 turnos restantes (devia estar PERDIDO).`);
+  });
+  if (s.jogador.tempoRestante < 0) err("Tempo restante negativo.");
+  const loc = s.locais.find((l) => l.id === s.jogador.local);
+  if (loc && loc.estado !== "VISITADO") warn(`O jogador está em «${loc.id}», mas o local não está marcado como VISITADO.`);
+  if (s.turno > 0 && !s.ultimaAcao) warn("ultimaAcao em falta num turno > 0.");
+  const c = s.consultas || {};
+  if (c.sobreviventeMaisUrgente) {
+    const disp = s.sobreviventes.filter((v) => v.estado === "DISPONIVEL");
+    const min = Math.min(...disp.map((v) => v.turnosRestantes));
+    const sv = s.sobreviventes.find((v) => v.id === c.sobreviventeMaisUrgente);
+    if (!sv) err(`consultas.sobreviventeMaisUrgente refere «${c.sobreviventeMaisUrgente}», que não existe.`);
+    else if (sv.estado !== "DISPONIVEL") warn(`O sobrevivente mais urgente indicado («${sv.id}») não está disponível.`);
+    else if (sv.turnosRestantes !== min) warn(`O sobrevivente mais urgente indicado («${sv.id}», ${sv.turnosRestantes}) não é o de menor número de turnos (${min}).`);
+  }
+  if (c.caminhoMaisCurto && Array.isArray(c.caminhoMaisCurto.percurso)) {
+    const p = c.caminhoMaisCurto.percurso;
+    if (p[0] !== s.jogador.local) warn("consultas.caminhoMaisCurto não começa na posição do jogador.");
+    const desc = p.filter((id) => s.locais.find((l) => l.id === id)?.estado === "DESCONHECIDO");
+    if (desc.length) err(`caminhoMaisCurto passa por locais que o jogador não conhece (${desc.join(", ")}); deve considerar apenas locais e caminhos conhecidos.`);
+    let soma = 0;
+    for (let i = 0; i + 1 < p.length; i++) {
+      const e = s.caminhos.find((x) => (x.origem === p[i] && x.destino === p[i + 1]) || (x.origem === p[i + 1] && x.destino === p[i]));
+      if (!e) { err(`caminhoMaisCurto usa ${p[i]}–${p[i + 1]}, que não existe.`); soma = NaN; break; }
+      if (e.estado !== "ATIVO") warn(`caminhoMaisCurto passa pelo caminho bloqueado ${p[i]}–${p[i + 1]}.`);
+      soma += e.custo;
+    }
+    if (!isNaN(soma) && Math.abs(soma - c.caminhoMaisCurto.custo) > 1e-6) warn(`caminhoMaisCurto: custo indicado ${c.caminhoMaisCurto.custo}, mas a soma dos caminhos é ${soma}.`);
+  }
+
+  // Coerência com o estado anterior
+  if (prev) {
+    if (s.turno !== prev.turno + 1) warn(`Turno salta de ${prev.turno} para ${s.turno}.`);
+    const a = s.ultimaAcao || {};
+    const dt = prev.jogador.tempoRestante - s.jogador.tempoRestante;
+    if (a.tipo === "MOVER") {
+      if (a.origem && a.origem !== prev.jogador.local) warn(`Movimento a partir de «${a.origem}», mas o jogador estava em «${prev.jogador.local}».`);
+      const e = prev.caminhos.find((x) => (x.origem === prev.jogador.local && x.destino === s.jogador.local) || (x.destino === prev.jogador.local && x.origem === s.jogador.local));
+      if (!e) err(`Movimento ${prev.jogador.local} → ${s.jogador.local} sem caminho direto (não adjacentes).`);
+      else if (e.estado !== "ATIVO") err(`Movimento por um caminho bloqueado (${e.origem}–${e.destino}).`);
+    } else if (s.jogador.local !== prev.jogador.local) {
+      err(`O jogador mudou de local (${prev.jogador.local} → ${s.jogador.local}) sem uma ação MOVER.`);
+    }
+    if (a.tipo !== "USAR_RECURSO" && typeof a.custo === "number" && Math.abs(dt - a.custo) > 1e-6)
+      warn(`O tempo desceu ${fmt(dt)}, mas a ação indica custo ${fmt(a.custo)}.`);
+    if (a.tipo === "CONSULTAR" && dt !== 0) warn("Uma consulta alterou o tempo restante.");
+    if (s.jogador.tempoRestante > prev.jogador.tempoRestante && a.tipo !== "USAR_RECURSO") warn("O tempo restante aumentou sem uso de recurso.");
+    const pr = prev.jogador.recursos || [], cr = s.jogador.recursos || [];
+    if (a.tipo === "APANHAR_RECURSO") {
+      if (cr.length !== pr.length + 1) warn("Após apanhar um recurso, o número de recursos do jogador devia aumentar 1.");
+      else if (a.recurso && cr[0]?.id !== a.recurso) warn(`O recurso apanhado («${a.recurso}») devia ficar na posição 0 (próximo a usar).`);
+    } else if (a.tipo === "USAR_RECURSO") {
+      if (pr.length && a.recurso && pr[0].id !== a.recurso)
+        err(`Foi usado «${a.recurso}», mas o próximo recurso a poder ser usado era «${pr[0].id}» (último apanhado).`);
+      if (cr.length !== pr.length - 1) warn("Após usar um recurso, o número de recursos do jogador devia diminuir 1.");
+    } else if (cr.map((r) => r.id).join() !== pr.map((r) => r.id).join()) {
+      warn("Os recursos do jogador mudaram sem uma ação de apanhar/usar.");
+    }
+    s.sobreviventes.forEach((v) => {
+      const p = prev.sobreviventes.find((x) => x.id === v.id);
+      if (!p || p.estado !== "DISPONIVEL") return;
+      const kit = a.tipo === "USAR_RECURSO" && v.turnosRestantes >= p.turnosRestantes;
+      if (v.estado !== "RESGATADO" && !kit && v.turnosRestantes !== Math.max(0, p.turnosRestantes - 1))
+        warn(`«${v.id}»: turnos restantes ${p.turnosRestantes} → ${v.turnosRestantes} (esperado ${p.turnosRestantes - 1}).`);
+    });
+  }
+  if (s.fimDeJogo && s.fimDeJogo.resultado === "VITORIA" && s.jogador.local !== s.extracao) err("VITÓRIA declarada fora do ponto de extração.");
+  return out;
+}
+
+/* ====================================================================
+   Disposição do mapa
+   ==================================================================== */
+function layoutFor(s) {
+  const sig = JSON.stringify(s.locais.map((l) => l.id));
+  if (app.layoutCache && app.layoutCache.sig === sig) return app.layoutCache;
+  // posições: as do ficheiro quando todas existem; senão, disposição por forças
+  const firstWithCoords = app.states.find((x) => x.state.locais.every((l) => typeof l.x === "number" && typeof l.y === "number"));
+  let pos = {};
+  if (firstWithCoords && JSON.stringify(firstWithCoords.state.locais.map((l) => l.id)) === sig) {
+    firstWithCoords.state.locais.forEach((l) => (pos[l.id] = { x: l.x, y: l.y }));
+  } else {
+    pos = forceLayout(s);
+  }
+  const island = islandPath(Object.values(pos));
+  const segs = s.caminhos.filter((c) => pos[c.origem] && pos[c.destino]).map((c) => [pos[c.origem], pos[c.destino]]);
+  const volcano = volcanoSpot(Object.values(pos), island.poly, segs);
+  app.layoutCache = { sig, pos, island, volcano };
+  return app.layoutCache;
+}
+
+function forceLayout(s) {
+  const n = s.locais.length, P = {};
+  s.locais.forEach((l, i) => { const a = (2 * Math.PI * i) / n; P[l.id] = { x: 500 + 260 * Math.cos(a), y: 300 + 200 * Math.sin(a) }; });
+  const edges = s.caminhos.map((c) => [c.origem, c.destino]).filter(([a, b]) => P[a] && P[b]);
+  for (let it = 0; it < 400; it++) {
+    const F = {}; for (const k in P) F[k] = { x: 0, y: 0 };
+    const keys = Object.keys(P);
+    for (let i = 0; i < keys.length; i++) for (let j = i + 1; j < keys.length; j++) {
+      const a = P[keys[i]], b = P[keys[j]]; let dx = a.x - b.x, dy = a.y - b.y; const d2 = Math.max(dx * dx + dy * dy, 1);
+      const f = 60000 / d2, d = Math.sqrt(d2); dx /= d; dy /= d;
+      F[keys[i]].x += f * dx; F[keys[i]].y += f * dy; F[keys[j]].x -= f * dx; F[keys[j]].y -= f * dy;
+    }
+    for (const [u, v] of edges) {
+      const a = P[u], b = P[v]; const dx = b.x - a.x, dy = b.y - a.y; const d = Math.hypot(dx, dy) || 1; const f = (d - 180) * 0.05;
+      F[u].x += (f * dx) / d; F[u].y += (f * dy) / d; F[v].x -= (f * dx) / d; F[v].y -= (f * dy) / d;
+    }
+    const t = 1 - it / 400;
+    for (const k of keys) {
+      P[k].x += Math.max(-20, Math.min(20, F[k].x)) * t + (500 - P[k].x) * 0.01;
+      P[k].y += Math.max(-20, Math.min(20, F[k].y)) * t + (300 - P[k].y) * 0.01;
+    }
+  }
+  // normalizar para 80..920 x 70..530
+  const xs = Object.values(P).map((p) => p.x), ys = Object.values(P).map((p) => p.y);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  for (const k in P) {
+    P[k].x = 80 + ((P[k].x - x0) / (x1 - x0 || 1)) * 840;
+    P[k].y = 70 + ((P[k].y - y0) / (y1 - y0 || 1)) * 460;
+  }
+  return P;
+}
+
+function hull(pts) {
+  const p = [...pts].sort((a, b) => a.x - b.x || a.y - b.y);
+  if (p.length < 3) return p;
+  const cross = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+  const lo = [], up = [];
+  for (const q of p) { while (lo.length >= 2 && cross(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+  for (const q of p.reverse()) { while (up.length >= 2 && cross(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
+  return lo.slice(0, -1).concat(up.slice(0, -1));
+}
+
+function islandPath(pts) {
+  // contorno: envolvente convexa, densificada, empurrada para fora e alisada
+  let h = hull(pts);
+  if (h.length < 3) h = [{ x: 200, y: 150 }, { x: 800, y: 150 }, { x: 800, y: 450 }, { x: 200, y: 450 }];
+  const cx = h.reduce((s, p) => s + p.x, 0) / h.length, cy = h.reduce((s, p) => s + p.y, 0) / h.length;
+  const dense = [];
+  for (let i = 0; i < h.length; i++) {
+    const a = h[i], b = h[(i + 1) % h.length], len = Math.hypot(b.x - a.x, b.y - a.y), k = Math.max(1, Math.round(len / 70));
+    for (let j = 0; j < k; j++) dense.push({ x: a.x + ((b.x - a.x) * j) / k, y: a.y + ((b.y - a.y) * j) / k });
+  }
+  let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const poly = dense.map((p) => {
+    const dx = p.x - cx, dy = p.y - cy, d = Math.hypot(dx, dy) || 1, off = 70 + rnd() * 26;
+    return { x: p.x + (dx / d) * off, y: p.y + (dy / d) * off };
+  });
+  return { d: smooth(poly), poly, cx, cy };
+}
+
+function smooth(P) {
+  // Catmull-Rom fechado -> Bézier
+  const n = P.length; let d = `M${P[0].x.toFixed(1)},${P[0].y.toFixed(1)}`;
+  for (let i = 0; i < n; i++) {
+    const p0 = P[(i - 1 + n) % n], p1 = P[i], p2 = P[(i + 1) % n], p3 = P[(i + 2) % n];
+    const c1 = { x: p1.x + (p2.x - p0.x) / 6, y: p1.y + (p2.y - p0.y) / 6 }, c2 = { x: p2.x - (p3.x - p1.x) / 6, y: p2.y - (p3.y - p1.y) / 6 };
+    d += ` C${c1.x.toFixed(1)},${c1.y.toFixed(1)} ${c2.x.toFixed(1)},${c2.y.toFixed(1)} ${p2.x.toFixed(1)},${p2.y.toFixed(1)}`;
+  }
+  return d + "Z";
+}
+
+function inside(pt, poly) {
+  let c = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[i], b = poly[j];
+    if ((a.y > pt.y) !== (b.y > pt.y) && pt.x < ((b.x - a.x) * (pt.y - a.y)) / (b.y - a.y) + a.x) c = !c;
+  }
+  return c;
+}
+
+function segDist(p, a, b) {
+  const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy || 1;
+  const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2));
+  return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+}
+function volcanoSpot(nodes, poly, segs) {
+  // ponto dentro da ilha mais afastado dos locais (e das margens)
+  let best = null, bestD = -1;
+  for (let x = 60; x <= 940; x += 20) for (let y = 40; y <= 560; y += 20) {
+    const p = { x, y }; if (!inside(p, poly)) continue;
+    let d = Math.min(...nodes.map((n) => Math.hypot(n.x - x, n.y - y)));
+    const edge = Math.min(...poly.map((q) => Math.hypot(q.x - x, q.y - y)));
+    d = Math.min(d, edge * 1.2);
+    for (const [a, b] of segs) d = Math.min(d, segDist(p, a, b) * 1.6);
+    if (d > bestD) { bestD = d; best = p; }
+  }
+  return bestD > 45 ? { ...best, scale: Math.max(0.55, Math.min(1.2, bestD / 95)) } : null;
+}
+
+/* ====================================================================
+   Desenho
+   ==================================================================== */
+function el(tag, attrs = {}, parent) {
+  const e = document.createElementNS(SVGNS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function txt(tag, attrs, text, parent) { const e = el(tag, attrs, parent); e.textContent = text; return e; }
+const fmt = (v) => (typeof v === "number" ? (Number.isInteger(v) ? String(v) : v.toFixed(2).replace(/\.?0+$/, "")) : String(v ?? "—"));
+const RES_ICON = { AGUA: "💧", CORDA: "🪢", KIT_MEDICO: "🩹" };
+const resIcon = (t) => RES_ICON[(t || "").toUpperCase()] || "📦";
+
+function svgStatic(svg) {
+  const defs = el("defs", {}, svg);
+  defs.innerHTML = `
+    <radialGradient id="gSea" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#a8d6e0"/><stop offset="1" stop-color="#4f8fa6"/></radialGradient>
+    <radialGradient id="gLand" cx="50%" cy="50%" r="60%"><stop offset="0" stop-color="#c7d39a"/><stop offset=".75" stop-color="#a9bb7c"/><stop offset="1" stop-color="#d9c58d"/></radialGradient>
+    <radialGradient id="gLava" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffd27a"/><stop offset=".5" stop-color="#f08a24"/><stop offset="1" stop-color="#c4361a"/></radialGradient>
+    <pattern id="pWaves" width="60" height="30" patternUnits="userSpaceOnUse"><path d="M0 15 q15 -8 30 0 t30 0" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="1.5"/></pattern>
+    <filter id="fShadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-opacity=".3"/></filter>
+    <filter id="fRough"><feTurbulence type="fractalNoise" baseFrequency=".02" numOctaves="3" seed="3"/><feDisplacementMap in="SourceGraphic" scale="14"/></filter>
+    <filter id="fFog"><feGaussianBlur stdDeviation="1.2"/></filter>`;
+  el("rect", { x: -400, y: -400, width: 1900, height: 1500, fill: "url(#gSea)" }, svg);
+  el("rect", { x: -400, y: -400, width: 1900, height: 1500, fill: "url(#pWaves)" }, svg);
+  return { island: el("g", { id: "lyIsland" }, svg), route: el("g", { id: "lyRoute" }, svg), edges: el("g", { id: "lyEdges" }, svg),
+           nodes: el("g", { id: "lyNodes" }, svg), player: null };
+}
+
+let LAYERS = null;
+function render(force = false) {
+  const has = app.idx >= 0 && app.states.length > 0;
+  $("empty").style.display = has ? "none" : "";
+  const svg = $("map");
+  if (!LAYERS) LAYERS = svgStatic(svg);
+  if (!has) {
+    LAYERS.island.innerHTML = LAYERS.edges.innerHTML = LAYERS.route.innerHTML = LAYERS.nodes.innerHTML = "";
+    if (LAYERS.player) { LAYERS.player.remove(); LAYERS.player = null; }
+    $("overlay").classList.remove("show");
+    renderSidebar(null); $("turnLabel").textContent = "—"; return;
+  }
+  const cur = app.states[app.idx].state;
+  const prev = app.idx > 0 ? app.states[app.idx - 1].state : null;
+  const first = app.states[0].state;
+  const L = layoutFor(cur);
+  const fog = !$("chkFog").checked;
+  const known = (id) => { const l = cur.locais.find((x) => x.id === id); return l && l.estado !== "DESCONHECIDO"; };
+
+  const P = (id) => L.pos[id] || { x: 500, y: 300 };
+
+  // ilha + vulcão
+  LAYERS.island.innerHTML = "";
+  el("path", { d: L.island.d, fill: "#e6d39f", transform: "translate(0,6)", opacity: ".55", filter: "url(#fRough)" }, LAYERS.island);
+  el("path", { d: L.island.d, fill: "url(#gLand)", stroke: "#efe0b4", "stroke-width": 10, filter: "url(#fRough)" }, LAYERS.island);
+  if (L.volcano) drawVolcano(LAYERS.island, L.volcano);
+
+  // caminhos
+  LAYERS.edges.innerHTML = "";
+  const firstCost = {};
+  first.caminhos.forEach((c) => (firstCost[[c.origem, c.destino].sort().join("|")] = c.custo));
+  const evKeys = new Set((cur.eventos || []).filter((e) => e.resultado === "APLICADO").map((e) => [e.origem, e.destino].sort().join("|")));
+  for (const c of cur.caminhos) {
+    const k = [c.origem, c.destino].sort().join("|");
+    const vis = known(c.origem) && known(c.destino);
+    if (fog && !vis) continue;
+    const a = P(c.origem), b = P(c.destino);
+    const g = el("g", { class: "edge" + (evKeys.has(k) ? " pulse" : ""), opacity: vis ? 1 : 0.35 }, LAYERS.edges);
+    const blocked = c.estado === "BLOQUEADO";
+    const isNew = c.criadoPorEvento || !(k in firstCost);
+    if (blocked) {
+      el("line", { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: "#e8652b", "stroke-width": 9, "stroke-linecap": "round", class: "edge-line glow" }, g);
+      el("line", { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: "#7a1f0b", "stroke-width": 2, "stroke-dasharray": "3 7", "stroke-linecap": "round" }, g);
+    } else {
+      el("line", { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: "#f3e6c4", "stroke-width": 9, "stroke-linecap": "round", class: "edge-line" }, g);
+      el("line", { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: isNew ? "var(--new)" : "#8a6b45", "stroke-width": 2.5, "stroke-dasharray": isNew ? "10 5" : "6 6", "stroke-linecap": "round" }, g);
+    }
+    // etiqueta do custo
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    const orig = firstCost[k];
+    const changed = !blocked && orig !== undefined && orig !== c.custo;
+    const label = blocked ? "✕" : changed ? `${fmt(orig)}→${fmt(c.custo)}` : fmt(c.custo);
+    const w = 14 + label.length * 7.5;
+    const lg = el("g", { transform: `translate(${mx},${my})`, filter: "url(#fShadow)" }, g);
+    el("rect", { x: -w / 2, y: -12, width: w, height: 24, rx: 5, fill: blocked ? "#7a1f0b" : isNew ? "#d8f0ee" : changed ? "#ffe2b8" : "#a87b4f",
+      stroke: blocked ? "#3d0f05" : isNew ? "var(--new)" : changed ? "var(--lava)" : "#6e4a26", "stroke-width": 1.5 }, lg);
+    txt("text", { class: "cost-label", "text-anchor": "middle", y: 5, fill: blocked ? "#ffd8c9" : isNew ? "#0d4f4d" : changed ? "var(--lava-dark)" : "#fff6e6" }, label, lg);
+    const tip = blocked ? "bloqueado" : `custo ${fmt(c.custo)}${changed ? ` (original ${fmt(orig)})` : ""}${isNew ? " · criado por evento" : ""}`;
+    txt("title", {}, `${c.origem} – ${c.destino}: ${tip}`, g);
+  }
+
+  // caminho mais curto
+  LAYERS.route.innerHTML = "";
+  const rt = cur.consultas?.caminhoMaisCurto;
+  if ($("chkRoute").checked && rt && Array.isArray(rt.percurso) && rt.percurso.length > 1) {
+    for (let i = 0; i + 1 < rt.percurso.length; i++) {
+      const a = P(rt.percurso[i]), b = P(rt.percurso[i + 1]);
+      const hide = fog && !(known(rt.percurso[i]) && known(rt.percurso[i + 1]));
+      if (hide) continue;
+      el("line", { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: "#fff3a6", "stroke-width": 22, "stroke-linecap": "round", class: "route", opacity: .75 }, LAYERS.route);
+    }
+  }
+
+  // locais
+  LAYERS.nodes.innerHTML = "";
+  for (const l of cur.locais) {
+    const unknown = l.estado === "DESCONHECIDO";
+    if (fog && unknown) continue;
+    const p = P(l.id);
+    const g = el("g", { class: "node", transform: `translate(${p.x},${p.y})`, opacity: unknown ? 0.45 : 1 }, LAYERS.nodes);
+    const isStart = l.id === cur.partida, isExit = l.id === cur.extracao;
+    const visited = l.estado === "VISITADO";
+    if (isExit) {
+      el("circle", { r: 26, fill: "#5f6b5a", stroke: "#f4f0e2", "stroke-width": 3, filter: "url(#fShadow)" }, g);
+      el("circle", { r: 18, fill: "none", stroke: "#f4f0e2", "stroke-width": 2 }, g);
+      txt("text", { "text-anchor": "middle", y: 7, fill: "#f4f0e2", style: "font: 700 20px system-ui" }, "H", g);
+    } else {
+      el("circle", { r: 20, fill: visited ? "#fff6e0" : "#f0e6cd", stroke: visited ? "#6e4a26" : "#a08766", "stroke-width": visited ? 3 : 2,
+        "stroke-dasharray": visited ? "" : "4 3", filter: "url(#fShadow)" }, g);
+      txt("text", { "text-anchor": "middle", y: 6, style: "font: 17px system-ui" }, isStart ? "⚑" : unknown ? "?" : visited ? "•" : "", g);
+    }
+    txt("text", { class: "loc-label", "text-anchor": "middle", y: 44 }, l.nome || l.id, g);
+    // recursos no local
+    (l.recursos || []).forEach((r, i) => {
+      const rg = el("g", { transform: `translate(${26 + i * 22},${-14})` }, g);
+      el("circle", { r: 10, fill: "#fffaf0", stroke: "#c9b48c" }, rg);
+      txt("text", { "text-anchor": "middle", y: 5, style: "font: 12px system-ui" }, resIcon(r.tipo), rg);
+      txt("title", {}, `${r.descricao || r.tipo} (${r.id})`, rg);
+    });
+    // sobreviventes no local
+    const sv = cur.sobreviventes.filter((v) => v.local === l.id);
+    sv.forEach((v, i) => {
+      const x = -((sv.length - 1) * 30) / 2 + i * 30, y = -40;
+      const sg = el("g", { transform: `translate(${x},${y})` }, g);
+      const col = v.estado === "RESGATADO" ? "#3f7d4e" : v.estado === "PERDIDO" ? "#8d8378" : v.turnosRestantes <= 2 ? "#d4471f" : v.turnosRestantes <= 4 ? "#e0951c" : "#4d8a5c";
+      el("rect", { x: -13, y: -12, width: 26, height: 24, rx: 12, fill: col, stroke: "#fff", "stroke-width": 2, filter: "url(#fShadow)",
+        opacity: v.estado === "DISPONIVEL" ? 1 : 0.8 }, sg);
+      txt("text", { "text-anchor": "middle", y: 5, fill: "#fff", style: "font: 700 12px system-ui" },
+        v.estado === "RESGATADO" ? "✓" : v.estado === "PERDIDO" ? "✕" : String(v.turnosRestantes), sg);
+      txt("title", {}, `${v.nome || v.id} — ${v.estado}${v.estado === "DISPONIVEL" ? `, ${v.turnosRestantes} turno(s) restantes` : ""}, vale ${fmt(v.valor)}`, sg);
+      if (cur.consultas?.sobreviventeMaisUrgente === v.id) {
+        el("rect", { x: -17, y: -16, width: 34, height: 32, rx: 16, fill: "none", stroke: "#d4471f", "stroke-width": 2, "stroke-dasharray": "4 3" }, sg);
+      }
+    });
+  }
+
+  // jogador (persistente, para animar o movimento)
+  if (!LAYERS.player || !LAYERS.player.isConnected) {
+    LAYERS.player = el("g", { id: "player" }, svg);
+    const inner = el("g", { transform: "translate(0,-4)" }, LAYERS.player);
+    el("ellipse", { cx: 0, cy: 22, rx: 13, ry: 4, fill: "rgba(0,0,0,.25)" }, inner);
+    el("path", { d: "M0,18 C-12,2 -14,-6 -14,-12 A14,14 0 1,1 14,-12 C14,-6 12,2 0,18Z", fill: "#d4471f", stroke: "#fff", "stroke-width": 2.5 }, inner);
+    el("circle", { cx: 0, cy: -12, r: 6, fill: "#fff" }, inner);
+  } else svg.appendChild(LAYERS.player);
+  const pp = P(cur.jogador.local);
+  const tr = `translate(${pp.x}px, ${pp.y - 26}px)`;
+  if (app.lastRenderedIdx === -1 || Math.abs(app.idx - app.lastRenderedIdx) > 1) {
+    LAYERS.player.style.transition = "none"; LAYERS.player.style.transform = tr;
+    LAYERS.player.getBoundingClientRect(); LAYERS.player.style.transition = "";
+  } else LAYERS.player.style.transform = tr;
+
+  // eventos -> aviso
+  if (app.idx !== app.lastRenderedIdx && !force) {
+    const evs = (cur.eventos || []);
+    if (evs.length) toast(evs.map(evText).join(" · "));
+    else $("toast").classList.remove("show");
+  }
+
+  // fim de jogo
+  const fim = cur.fimDeJogo;
+  const ov = $("overlay");
+  if (fim && app.idx === app.states.length - 1) {
+    $("endCard").className = "card " + fim.resultado;
+    $("endCard").innerHTML = `<h3>${fim.resultado === "VITORIA" ? "Vitória" : "Derrota"}</h3><div>${esc(fim.motivo || "")}</div>
+      <div class="pts">Pontuação final: ${fmt(fim.pontuacaoFinal)}</div><div class="muted" style="margin-top:6px">Turno ${cur.turno} · tempo restante ${fmt(cur.jogador.tempoRestante)}</div>
+      <div style="margin-top:14px"><button onclick="document.getElementById('overlay').classList.remove('show')" style="color:var(--ink);border-color:var(--line)">Fechar</button></div>`;
+    if (app.idx !== app.lastRenderedIdx) ov.classList.add("show");
+  } else ov.classList.remove("show");
+
+  app.lastRenderedIdx = app.idx;
+  $("timeline").value = app.idx;
+  $("turnLabel").textContent = `Turno ${cur.turno} · ${app.idx + 1}/${app.states.length}`;
+  renderSidebar(cur, prev);
+  renderLog();
+}
+
+function drawVolcano(parent, v) {
+  const g = el("g", { transform: `translate(${v.x},${v.y + 20}) scale(${v.scale})` }, parent);
+  el("path", { d: "M-80,30 L-24,-38 L24,-38 L80,30 Z", fill: "#7b5a43", stroke: "#5a3e2c", "stroke-width": 2 }, g);
+  el("path", { d: "M-24,-38 L24,-38 L14,-26 L4,-30 L-6,-22 L-16,-30 Z", fill: "url(#gLava)", class: "glow" }, g);
+  el("path", { d: "M-4,-30 C-8,-10 4,0 -6,30 L4,30 C10,4 0,-12 6,-30 Z", fill: "url(#gLava)", opacity: .85, class: "glow" }, g);
+  el("path", { d: "M14,-30 C24,-6 30,6 40,30 L48,30 C38,4 26,-12 20,-32 Z", fill: "url(#gLava)", opacity: .6, class: "glow" }, g);
+  [0, 2, 4].forEach((d, i) => {
+    const c = el("circle", { cx: -6 + i * 8, cy: -52, r: 12 + i * 3, fill: "#9a9086", class: "smoke", style: `animation-delay:${d}s` }, g);
+  });
+}
+
+function evText(e) {
+  const par = `${e.origem}–${e.destino}`;
+  const what = e.tipo === "BLOQUEAR" ? `caminho ${par} bloqueado` : e.tipo === "AUMENTAR_CUSTO" ? `custo de ${par} +${fmt(e.percentagem)}%` : `novo caminho ${par} (custo ${fmt(e.custo)})`;
+  return `🌋 ${what}${e.resultado === "IGNORADO" ? " — ignorado" : ""}${e.sofrido ? " — sofrido!" : ""}`;
+}
+
+let toastTimer = null;
+function toast(msg) {
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 3500);
+}
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function renderSidebar(s, prev) {
+  if (!s) {
+    ["sbTurn", "sbAction", "sbEvents", "sbTime", "sbScore", "sbTimeNote"].forEach((id) => ($(id).textContent = id === "sbAction" ? "—" : ""));
+    $("sbTime").textContent = $("sbScore").textContent = "—";
+    $("sbRes").innerHTML = $("sbSurv").innerHTML = $("sbQueries").innerHTML = $("sbIssues").innerHTML = "";
+    $("sbTimeBar").style.width = 0; $("sbIssueCount").textContent = "";
+    return;
+  }
+  const nome = (id) => s.locais.find((l) => l.id === id)?.nome || id;
+  $("sbTurn").textContent = `#${s.turno}`;
+  $("sbAction").textContent = s.ultimaAcao ? s.ultimaAcao.descricao : "Início da partida";
+  $("sbEvents").innerHTML = (s.eventos || []).map((e) => esc(evText(e))).join("<br>");
+  $("sbTime").textContent = fmt(s.jogador.tempoRestante);
+  $("sbScore").textContent = fmt(s.jogador.pontuacao);
+  const frac = Math.max(0, Math.min(1, s.jogador.tempoRestante / (s.tempoInicial || 1)));
+  const bar = $("sbTimeBar");
+  bar.style.width = (frac * 100).toFixed(1) + "%";
+  bar.style.background = frac > 0.5 ? "var(--ok)" : frac > 0.25 ? "var(--warn)" : "var(--lava)";
+  $("sbTimeNote").textContent = `de ${fmt(s.tempoInicial)} iniciais · está em ${nome(s.jogador.local)}`;
+
+  const rs = s.jogador.recursos || [];
+  $("sbRes").innerHTML = rs.length
+    ? rs.map((r, i) => `<div class="item ${i === 0 ? "top" : ""}"><span>${resIcon(r.tipo)}</span><span>${esc(r.descricao || r.tipo)}</span>${i === 0 ? '<span class="tag">próximo a usar</span>' : ""}</div>`).join("")
+    : '<div class="muted">Sem recursos.</div>';
+
+  const urg = s.consultas?.sobreviventeMaisUrgente;
+  const fog = !$("chkFog").checked;
+  const svs = s.sobreviventes.filter((v) => !fog || s.locais.find((l) => l.id === v.local)?.estado !== "DESCONHECIDO");
+  const hidden = s.sobreviventes.length - svs.length;
+  $("sbSurv").innerHTML = svs.map((v) => `
+    <div class="surv"><div><b>${esc(v.nome || v.id)}</b> <span class="muted">· ${esc(nome(v.local))} · vale ${fmt(v.valor)}</span></div>
+    <span class="chip ${v.id === urg ? "urg" : v.estado}">${v.estado === "DISPONIVEL" ? `${v.turnosRestantes} turno${v.turnosRestantes === 1 ? "" : "s"}` : v.estado.toLowerCase()}</span></div>`).join("")
+    + (hidden ? `<div class="muted" style="margin-top:4px">+ ${hidden} em locais desconhecidos</div>` : "")
+    || '<div class="muted">Sem sobreviventes.</div>';
+
+  const q = s.consultas || {};
+  const vm = q.visitadoMaisProximoExtracao, cm = q.caminhoMaisCurto;
+  $("sbQueries").innerHTML = `
+    <div class="q">Sobrevivente mais urgente: <b>${urg ? esc(s.sobreviventes.find((v) => v.id === urg)?.nome || urg) : "—"}</b></div>
+    <div class="q">Visitado mais próximo da extração: <b>${vm ? `${esc(nome(vm.local))} (${fmt(vm.custo)})` : "—"}</b></div>
+    <div class="q">Caminho mais curto até ${cm ? esc(nome(cm.destino)) : "à extração"}: <b>${cm ? `${cm.percurso.map((x) => esc(nome(x))).join(" → ")} (${fmt(cm.custo)})` : q.caminhoMaisCurto === null ? "sem caminho conhecido" : "—"}</b></div>`;
+
+  const issues = validate(s, prev);
+  if (app.badFiles?.length) app.badFiles.forEach((b) => issues.unshift({ k: "erro", m: `${b.name}: ${b.error}` }));
+  $("sbIssueCount").textContent = issues.length ? `${issues.length} problema(s)` : "";
+  $("sbIssues").innerHTML = issues.length
+    ? issues.map((i) => `<div class="issue ${i.k}">${esc(i.m)}</div>`).join("")
+    : '<div class="issue ok">Nenhum problema encontrado neste estado.</div>';
+}
+
+function renderLog() {
+  const list = $("logList");
+  list.innerHTML = app.states.map((x, i) => {
+    const s = x.state;
+    const ev = (s.eventos || []).length ? `<div class="ev">${(s.eventos || []).map((e) => esc(evText(e))).join("<br>")}</div>` : "";
+    return `<div class="entry ${i === app.idx ? "cur" : ""}" data-i="${i}"><span class="t">${s.turno}</span><div>${esc(s.ultimaAcao ? s.ultimaAcao.descricao : "Início")}${ev}</div></div>`;
+  }).join("");
+  list.querySelectorAll(".entry").forEach((e) => (e.onclick = () => go(+e.dataset.i)));
+  const c = list.querySelector(".cur");
+  if (c) {
+    const top = c.offsetTop - list.offsetTop;
+    if (top < list.scrollTop || top + c.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = top - list.clientHeight / 2;
+  }
+}
+
+render();
+</script>
+</body>
+</html>

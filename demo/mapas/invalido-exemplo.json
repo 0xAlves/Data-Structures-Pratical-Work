@@ -1,0 +1,20 @@
+{
+  "nome": "Mapa propositadamente inválido (para demonstrar a validação)",
+  "tempoInicial": -5,
+  "partida": "praia",
+  "extracao": "lua",
+  "locais": [
+    { "id": "praia", "nome": "Praia" },
+    { "id": "praia", "nome": "Praia repetida" },
+    { "id": "vila", "nome": "Vila",
+      "sobreviventes": [ { "id": "s1", "urgencia": 0, "valor": "dez" } ],
+      "recursos": [ { "id": "r1", "tipo": "LANTERNA" } ] }
+  ],
+  "caminhos": [
+    { "origem": "praia", "destino": "vila", "custo": 2.5 },
+    { "origem": "praia", "destino": "castelo", "custo": 3 }
+  ],
+  "eventos": [
+    { "turno": 0, "tipo": "TERRAMOTO", "origem": "praia", "destino": "vila" }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "nome": "Figura 1 - Exemplo do enunciado",
+  "tempoInicial": 15,
+  "partida": "praia",
+  "extracao": "extracao",
+  "regras": {
+    "custoResgate": 2,
+    "aguaTempo": 5,
+    "cordaPercentagem": 50,
+    "kitMedicoTurnos": 3,
+    "valorRecurso": 2,
+    "penalizacaoEvento": 3
+  },
+  "locais": [
+    { "id": "praia", "nome": "Praia", "descricao": "Ponto de partida", "x": 110, "y": 260,
+      "sobreviventes": [], "recursos": [] },
+    { "id": "vila", "nome": "Vila", "descricao": "Aldeia de pescadores", "x": 420, "y": 150,
+      "sobreviventes": [ { "id": "s1", "nome": "Sobrevivente da Vila", "urgencia": 3, "valor": 10 } ],
+      "recursos": [] },
+    { "id": "floresta", "nome": "Floresta", "descricao": "Floresta densa", "x": 330, "y": 420,
+      "sobreviventes": [],
+      "recursos": [ { "id": "agua1", "tipo": "AGUA", "descricao": "Água" } ] },
+    { "id": "caverna", "nome": "Caverna", "descricao": "Gruta junto ao vulcão", "x": 640, "y": 260,
+      "sobreviventes": [], "recursos": [] },
+    { "id": "penhasco", "nome": "Penhasco", "descricao": "Falésia a sul", "x": 640, "y": 490,
+      "sobreviventes": [ { "id": "s2", "nome": "Sobrevivente do Penhasco", "urgencia": 8, "valor": 5 } ],
+      "recursos": [] },
+    { "id": "extracao", "nome": "Extração", "descricao": "Heliporto", "x": 880, "y": 280,
+      "sobreviventes": [], "recursos": [] }
+  ],
+  "caminhos": [
+    { "origem": "praia", "destino": "vila", "custo": 3 },
+    { "origem": "praia", "destino": "floresta", "custo": 4 },
+    { "origem": "vila", "destino": "caverna", "custo": 5 },
+    { "origem": "floresta", "destino": "caverna", "custo": 2 },
+    { "origem": "floresta", "destino": "penhasco", "custo": 3 },
+    { "origem": "caverna", "destino": "extracao", "custo": 4 },
+    { "origem": "penhasco", "destino": "extracao", "custo": 3 }
+  ],
+  "eventos": [
+    { "turno": 4, "tipo": "BLOQUEAR", "origem": "floresta", "destino": "penhasco" }
+  ]
+}

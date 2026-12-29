@@ -1,0 +1,214 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://estg.ipp.pt/ed/fuga-do-vulcao/estado-jogo/1.0",
+  "title": "Fuga do Vulcão — estado do jogo",
+  "description": "Fotografia completa do estado de uma partida no fim de um turno (ou no início da partida, turno 0). Cada ficheiro é autossuficiente: contém o mapa tal como está nesse momento, pelo que o visualizador não precisa do mapa original nem de conhecer as regras.",
+  "type": "object",
+  "required": ["versao", "turno", "tempoInicial", "partida", "extracao", "jogador", "locais", "caminhos", "sobreviventes"],
+  "additionalProperties": true,
+  "properties": {
+    "versao": {
+      "description": "Versão do formato. Usar sempre \"1.0\".",
+      "const": "1.0"
+    },
+    "turno": {
+      "description": "Número do turno que acabou de terminar. 0 = estado inicial, antes de qualquer ação.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "tempoInicial": {
+      "description": "Orçamento de tempo com que a partida começou (não muda ao longo da partida).",
+      "type": "number",
+      "minimum": 0
+    },
+    "partida": { "description": "Identificador do local de partida.", "$ref": "#/$defs/id" },
+    "extracao": { "description": "Identificador do ponto de extração.", "$ref": "#/$defs/id" },
+
+    "jogador": {
+      "type": "object",
+      "required": ["local", "tempoRestante", "pontuacao", "recursos"],
+      "properties": {
+        "local": { "description": "Local onde o jogador se encontra.", "$ref": "#/$defs/id" },
+        "tempoRestante": { "type": "number", "minimum": 0 },
+        "pontuacao": { "description": "Pontuação acumulada até este turno.", "type": "number" },
+        "recursos": {
+          "description": "Recursos na posse do jogador, PELA ORDEM EM QUE PODEM SER USADOS: a posição 0 é o próximo recurso a poder ser usado (o último apanhado).",
+          "type": "array",
+          "items": { "$ref": "#/$defs/recurso" }
+        }
+      }
+    },
+
+    "locais": {
+      "description": "Todos os locais do mapa, incluindo os que o jogador ainda não conhece.",
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "required": ["id", "nome", "estado", "recursos"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "nome": { "type": "string", "minLength": 1 },
+          "descricao": { "type": "string" },
+          "estado": {
+            "description": "Conhecimento do jogador sobre o local: VISITADO (já lá esteve), CONHECIDO (adjacente a um local visitado) ou DESCONHECIDO.",
+            "enum": ["VISITADO", "CONHECIDO", "DESCONHECIDO"]
+          },
+          "x": { "description": "Opcional. Posição horizontal para desenho, entre 0 e 1000. Se faltar em algum local, o visualizador calcula uma disposição automática.", "type": "number", "minimum": 0, "maximum": 1000 },
+          "y": { "description": "Opcional. Posição vertical para desenho, entre 0 e 600.", "type": "number", "minimum": 0, "maximum": 600 },
+          "recursos": {
+            "description": "Recursos ainda por apanhar neste local.",
+            "type": "array",
+            "items": { "$ref": "#/$defs/recurso" }
+          }
+        }
+      }
+    },
+
+    "caminhos": {
+      "description": "Todos os caminhos (bidirecionais), com o custo ATUAL. Caminhos bloqueados continuam na lista com estado BLOQUEADO.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["origem", "destino", "custo", "estado"],
+        "properties": {
+          "origem": { "$ref": "#/$defs/id" },
+          "destino": { "$ref": "#/$defs/id" },
+          "custo": { "description": "Custo atual em unidades de tempo.", "type": "number", "minimum": 0 },
+          "estado": { "enum": ["ATIVO", "BLOQUEADO"] },
+          "criadoPorEvento": { "description": "Opcional. true se o caminho não existia no mapa original.", "type": "boolean" }
+        }
+      }
+    },
+
+    "sobreviventes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "local", "valor", "turnosRestantes", "estado"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "nome": { "type": "string" },
+          "local": { "$ref": "#/$defs/id" },
+          "valor": { "description": "Pontos que vale se for resgatado.", "type": "number" },
+          "turnosRestantes": { "description": "Número de turnos que ainda pode esperar (a \"urgência\" do enunciado).", "type": "integer", "minimum": 0 },
+          "estado": { "enum": ["DISPONIVEL", "RESGATADO", "PERDIDO"] }
+        }
+      }
+    },
+
+    "ultimaAcao": {
+      "description": "Ação executada no turno que acabou de terminar (null no turno 0). Tentativas falhadas e movimentos desfeitos não geram estado.",
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "required": ["tipo", "descricao"],
+          "properties": {
+            "tipo": { "enum": ["MOVER", "RESGATAR", "APANHAR_RECURSO", "USAR_RECURSO", "CONSULTAR"] },
+            "descricao": { "description": "Texto legível, ex.: \"Mover: Praia → Vila\".", "type": "string" },
+            "origem": { "$ref": "#/$defs/id" },
+            "destino": { "$ref": "#/$defs/id" },
+            "custo": { "description": "Tempo efetivamente gasto pela ação.", "type": "number", "minimum": 0 },
+            "sobrevivente": { "$ref": "#/$defs/id" },
+            "recurso": { "$ref": "#/$defs/id" }
+          }
+        }
+      ]
+    },
+
+    "eventos": {
+      "description": "Eventos de perigo processados no fim deste turno (lista vazia se não houve nenhum).",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["tipo", "origem", "destino", "resultado", "sofrido"],
+        "properties": {
+          "tipo": { "enum": ["BLOQUEAR", "AUMENTAR_CUSTO", "CRIAR_CAMINHO"] },
+          "origem": { "$ref": "#/$defs/id" },
+          "destino": { "$ref": "#/$defs/id" },
+          "percentagem": { "description": "Para AUMENTAR_CUSTO.", "type": "number" },
+          "custo": { "description": "Para CRIAR_CAMINHO.", "type": "number", "minimum": 0 },
+          "resultado": { "description": "IGNORADO quando o evento não pôde ser aplicado (ex.: caminho já bloqueado).", "enum": ["APLICADO", "IGNORADO"] },
+          "sofrido": { "description": "true se o evento afetou um caminho ligado ao local onde o jogador estava.", "type": "boolean" }
+        }
+      }
+    },
+
+    "consultas": {
+      "description": "Opcional. Respostas às consultas dos requisitos funcionais neste momento; o visualizador mostra-as num painel.",
+      "type": "object",
+      "properties": {
+        "sobreviventeMaisUrgente": {
+          "description": "Id do sobrevivente disponível com menos turnos restantes, ou null.",
+          "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/id" }]
+        },
+        "visitadoMaisProximoExtracao": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "required": ["local", "custo"],
+              "properties": {
+                "local": { "$ref": "#/$defs/id" },
+                "custo": { "description": "Custo registado no momento da visita.", "type": "number" }
+              }
+            }
+          ]
+        },
+        "caminhoMaisCurto": {
+          "description": "Caminho de menor custo entre a posição do jogador e um destino (por omissão, a extração), considerando apenas os locais conhecidos (VISITADO ou CONHECIDO) e os caminhos ativos entre eles. null quando não há caminho conhecido até ao destino.",
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "required": ["destino", "percurso", "custo"],
+              "properties": {
+                "destino": { "$ref": "#/$defs/id" },
+                "percurso": { "type": "array", "items": { "$ref": "#/$defs/id" }, "minItems": 1 },
+                "custo": { "type": "number" }
+              }
+            }
+          ]
+        }
+      }
+    },
+
+    "fimDeJogo": {
+      "description": "null enquanto a partida decorre; preenchido no último estado.",
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "required": ["resultado", "motivo", "pontuacaoFinal"],
+          "properties": {
+            "resultado": { "enum": ["VITORIA", "DERROTA"] },
+            "motivo": { "type": "string" },
+            "pontuacaoFinal": { "type": "number" }
+          }
+        }
+      ]
+    }
+  },
+
+  "$defs": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_-]+$"
+    },
+    "recurso": {
+      "type": "object",
+      "required": ["id", "tipo"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "tipo": {
+          "description": "AGUA, CORDA e KIT_MEDICO têm ícone próprio no visualizador; outros tipos definidos pelo grupo são aceites e mostrados com um ícone genérico.",
+          "type": "string",
+          "minLength": 1
+        },
+        "descricao": { "type": "string" }
+      }
+    }
+  }
+}

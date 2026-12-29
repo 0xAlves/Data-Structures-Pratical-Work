@@ -1,0 +1,165 @@
+{
+  "versao": "1.0",
+  "turno": 4,
+  "tempoInicial": 15,
+  "partida": "praia",
+  "extracao": "extracao",
+  "jogador": {
+    "local": "floresta",
+    "tempoRestante": 3,
+    "pontuacao": 10,
+    "recursos": []
+  },
+  "locais": [
+    {
+      "id": "praia",
+      "nome": "Praia",
+      "descricao": "Ponto de partida",
+      "x": 110,
+      "y": 260,
+      "estado": "VISITADO",
+      "recursos": []
+    },
+    {
+      "id": "vila",
+      "nome": "Vila",
+      "x": 420,
+      "y": 150,
+      "estado": "VISITADO",
+      "recursos": []
+    },
+    {
+      "id": "floresta",
+      "nome": "Floresta",
+      "x": 330,
+      "y": 420,
+      "estado": "VISITADO",
+      "recursos": [
+        {
+          "id": "agua1",
+          "tipo": "AGUA",
+          "descricao": "Água"
+        }
+      ]
+    },
+    {
+      "id": "caverna",
+      "nome": "Caverna",
+      "x": 640,
+      "y": 260,
+      "estado": "CONHECIDO",
+      "recursos": []
+    },
+    {
+      "id": "penhasco",
+      "nome": "Penhasco",
+      "x": 640,
+      "y": 490,
+      "estado": "CONHECIDO",
+      "recursos": []
+    },
+    {
+      "id": "extracao",
+      "nome": "Extração",
+      "descricao": "Heliporto",
+      "x": 880,
+      "y": 280,
+      "estado": "DESCONHECIDO",
+      "recursos": []
+    }
+  ],
+  "caminhos": [
+    {
+      "origem": "praia",
+      "destino": "vila",
+      "custo": 3,
+      "estado": "ATIVO",
+      "criadoPorEvento": false
+    },
+    {
+      "origem": "praia",
+      "destino": "floresta",
+      "custo": 4,
+      "estado": "ATIVO",
+      "criadoPorEvento": false
+    },
+    {
+      "origem": "vila",
+      "destino": "caverna",
+      "custo": 5,
+      "estado": "ATIVO",
+      "criadoPorEvento": false
+    },
+    {
+      "origem": "floresta",
+      "destino": "caverna",
+      "custo": 2,
+      "estado": "ATIVO",
+      "criadoPorEvento": false
+    },
+    {
+      "origem": "floresta",
+      "destino": "penhasco",
+      "custo": 3,
+      "estado": "BLOQUEADO",
+      "criadoPorEvento": false
+    },
+    {
+      "origem": "caverna",
+      "destino": "extracao",
+      "custo": 4,
+      "estado": "ATIVO",
+      "criadoPorEvento": false
+    },
+    {
+      "origem": "penhasco",
+      "destino": "extracao",
+      "custo": 3,
+      "estado": "ATIVO",
+      "criadoPorEvento": false
+    }
+  ],
+  "sobreviventes": [
+    {
+      "id": "s1",
+      "nome": "Sobrevivente da Vila",
+      "local": "vila",
+      "valor": 10,
+      "turnosRestantes": 2,
+      "estado": "RESGATADO"
+    },
+    {
+      "id": "s2",
+      "nome": "Sobrevivente do Penhasco",
+      "local": "penhasco",
+      "valor": 5,
+      "turnosRestantes": 4,
+      "estado": "DISPONIVEL"
+    }
+  ],
+  "ultimaAcao": {
+    "tipo": "MOVER",
+    "descricao": "Mover: Praia → Floresta",
+    "origem": "praia",
+    "destino": "floresta",
+    "custo": 4
+  },
+  "eventos": [
+    {
+      "tipo": "BLOQUEAR",
+      "origem": "floresta",
+      "destino": "penhasco",
+      "resultado": "APLICADO",
+      "sofrido": true
+    }
+  ],
+  "consultas": {
+    "sobreviventeMaisUrgente": "s2",
+    "visitadoMaisProximoExtracao": {
+      "local": "floresta",
+      "custo": 6
+    },
+    "caminhoMaisCurto": null
+  },
+  "fimDeJogo": null
+}

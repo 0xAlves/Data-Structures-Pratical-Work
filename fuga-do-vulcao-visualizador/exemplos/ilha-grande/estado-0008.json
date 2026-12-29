@@ -1,0 +1,342 @@
+{
+  "versao": "1.0",
+  "turno": 8,
+  "tempoInicial": 26,
+  "partida": "porto",
+  "extracao": "heliporto",
+  "jogador": {
+    "local": "mina",
+    "tempoRestante": 11,
+    "pontuacao": 10,
+    "recursos": [
+      {
+        "id": "agua1",
+        "tipo": "AGUA",
+        "descricao": "Água"
+      },
+      {
+        "id": "corda1",
+        "tipo": "CORDA",
+        "descricao": "Corda"
+      }
+    ]
+  },
+  "locais": [
+    {
+      "id": "porto",
+      "nome": "Porto",
+      "x": 90,
+      "y": 330,
+      "estado": "VISITADO",
+      "recursos": []
+    },
+    {
+      "id": "farol",
+      "nome": "Farol",
+      "x": 170,
+      "y": 130,
+      "estado": "CONHECIDO",
+      "recursos": []
+    },
+    {
+      "id": "aldeia",
+      "nome": "Aldeia",
+      "x": 330,
+      "y": 230,
+      "estado": "VISITADO",
+      "recursos": []
+    },
+    {
+      "id": "pomar",
+      "nome": "Pomar",
+      "x": 290,
+      "y": 470,
+      "estado": "CONHECIDO",
+      "recursos": []
+    },
+    {
+      "id": "mercado",
+      "nome": "Mercado",
+      "x": 480,
+      "y": 360,
+      "estado": "VISITADO",
+      "recursos": []
+    },
+    {
+      "id": "ribeira",
+      "nome": "Ribeira",
+      "x": 520,
+      "y": 530,
+      "estado": "CONHECIDO",
+      "recursos": [
+        {
+          "id": "agua2",
+          "tipo": "AGUA",
+          "descricao": "Água"
+        },
+        {
+          "id": "lanterna1",
+          "tipo": "LANTERNA",
+          "descricao": "Lanterna"
+        }
+      ]
+    },
+    {
+      "id": "templo",
+      "nome": "Templo",
+      "x": 520,
+      "y": 100,
+      "estado": "CONHECIDO",
+      "recursos": []
+    },
+    {
+      "id": "mina",
+      "nome": "Mina Velha",
+      "x": 690,
+      "y": 250,
+      "estado": "VISITADO",
+      "recursos": []
+    },
+    {
+      "id": "gruta",
+      "nome": "Gruta",
+      "x": 730,
+      "y": 470,
+      "estado": "CONHECIDO",
+      "recursos": []
+    },
+    {
+      "id": "planalto",
+      "nome": "Planalto",
+      "x": 850,
+      "y": 120,
+      "estado": "DESCONHECIDO",
+      "recursos": []
+    },
+    {
+      "id": "heliporto",
+      "nome": "Heliporto",
+      "x": 910,
+      "y": 360,
+      "estado": "CONHECIDO",
+      "recursos": []
+    }
+  ],
+  "caminhos": [
+    {
+      "origem": "porto",
+      "destino": "farol",
+      "custo": 3,
+      "estado": "ATIVO",
+      "criadoPorEvento": false
+    },
+    {
+      "origem": "porto",
+      "destino": "aldeia",
+      "custo": 4,
+      "estado": "ATIVO",
+      "criadoPorEvento": false
+    },
+    {
+      "origem": "porto",
+      "destino": "pomar",
+      "custo": 4,
+      "estado": "ATIVO",
+      "criadoPorEvento": false
+    },
+    {
+      "origem": "farol",
+      "destino": "aldeia",
+      "custo": 3,
+      "estado": "ATIVO",
+      "criadoPorEvento": false
+    },
+    {
+      "origem": "farol",
+      "destino": "templo",
+      "custo": 6,
+      "estado": "ATIVO",
+      "criadoPorEvento": false
+    },
+    {
+      "origem": "aldeia",
+      "destino": "mercado",
+      "custo": 3,
+      "estado": "ATIVO",
+      "criadoPorEvento": false
+    },
+    {
+      "origem": "aldeia",
+      "destino": "templo",
+      "custo": 4,
+      "estado": "ATIVO",
+      "criadoPorEvento": false
+    },
+    {
+      "origem": "pomar",
+      "destino": "mercado",
+      "custo": 3,
+      "estado": "ATIVO",
+      "criadoPorEvento": false
+    },
+    {
+      "origem": "pomar",
+      "destino": "ribeira",
+      "custo": 4,
+      "estado": "ATIVO",
+      "criadoPorEvento": false
+    },
+    {
+      "origem": "mercado",
+      "destino": "mina",
+      "custo": 6,
+      "estado": "ATIVO",
+      "criadoPorEvento": false
+    },
+    {
+      "origem": "mercado",
+      "destino": "ribeira",
+      "custo": 3,
+      "estado": "ATIVO",
+      "criadoPorEvento": false
+    },
+    {
+      "origem": "templo",
+      "destino": "mina",
+      "custo": 3,
+      "estado": "ATIVO",
+      "criadoPorEvento": false
+    },
+    {
+      "origem": "templo",
+      "destino": "planalto",
+      "custo": 7,
+      "estado": "ATIVO",
+      "criadoPorEvento": false
+    },
+    {
+      "origem": "mina",
+      "destino": "planalto",
+      "custo": 3,
+      "estado": "BLOQUEADO",
+      "criadoPorEvento": false
+    },
+    {
+      "origem": "mina",
+      "destino": "gruta",
+      "custo": 4,
+      "estado": "ATIVO",
+      "criadoPorEvento": false
+    },
+    {
+      "origem": "ribeira",
+      "destino": "gruta",
+      "custo": 5,
+      "estado": "ATIVO",
+      "criadoPorEvento": false
+    },
+    {
+      "origem": "gruta",
+      "destino": "heliporto",
+      "custo": 4,
+      "estado": "ATIVO",
+      "criadoPorEvento": false
+    },
+    {
+      "origem": "planalto",
+      "destino": "heliporto",
+      "custo": 4,
+      "estado": "ATIVO",
+      "criadoPorEvento": false
+    },
+    {
+      "origem": "mina",
+      "destino": "heliporto",
+      "custo": 12,
+      "estado": "ATIVO",
+      "criadoPorEvento": false
+    },
+    {
+      "origem": "aldeia",
+      "destino": "mina",
+      "custo": 5,
+      "estado": "ATIVO",
+      "criadoPorEvento": true
+    }
+  ],
+  "sobreviventes": [
+    {
+      "id": "s1",
+      "nome": "Pescador",
+      "local": "aldeia",
+      "valor": 10,
+      "turnosRestantes": 2,
+      "estado": "RESGATADO"
+    },
+    {
+      "id": "s2",
+      "nome": "Faroleira",
+      "local": "farol",
+      "valor": 8,
+      "turnosRestantes": 0,
+      "estado": "PERDIDO"
+    },
+    {
+      "id": "s3",
+      "nome": "Mineira",
+      "local": "mina",
+      "valor": 15,
+      "turnosRestantes": 4,
+      "estado": "DISPONIVEL"
+    },
+    {
+      "id": "s4",
+      "nome": "Monge",
+      "local": "templo",
+      "valor": 12,
+      "turnosRestantes": 6,
+      "estado": "DISPONIVEL"
+    },
+    {
+      "id": "s5",
+      "nome": "Agricultor",
+      "local": "pomar",
+      "valor": 6,
+      "turnosRestantes": 0,
+      "estado": "PERDIDO"
+    }
+  ],
+  "ultimaAcao": {
+    "tipo": "USAR_RECURSO",
+    "descricao": "Usar Kit médico: +3 turnos para Mineira",
+    "recurso": "kit1",
+    "custo": 0
+  },
+  "eventos": [
+    {
+      "tipo": "AUMENTAR_CUSTO",
+      "origem": "mina",
+      "destino": "heliporto",
+      "percentagem": 50,
+      "resultado": "APLICADO",
+      "sofrido": true
+    }
+  ],
+  "consultas": {
+    "sobreviventeMaisUrgente": "s3",
+    "visitadoMaisProximoExtracao": {
+      "local": "mina",
+      "custo": 8
+    },
+    "caminhoMaisCurto": {
+      "destino": "heliporto",
+      "percurso": [
+        "mina",
+        "gruta",
+        "heliporto"
+      ],
+      "custo": 8
+    }
+  },
+  "fimDeJogo": null
+}

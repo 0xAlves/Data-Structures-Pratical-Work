@@ -1,0 +1,21 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "java",
+      "name": "Reprodutor (ilha-grande)",
+      "request": "launch",
+      "mainClass": "ReprodutorEstados",
+      "args": "exemplos/ilha-grande estados 1500",
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "type": "java",
+      "name": "Reprodutor (figura 1, vitória)",
+      "request": "launch",
+      "mainClass": "ReprodutorEstados",
+      "args": "exemplos/figura1-vitoria estados 2000",
+      "cwd": "${workspaceFolder}"
+    }
+  ]
+}
